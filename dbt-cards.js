@@ -348,7 +348,7 @@
       const name = cleanName(skill.name);
       const isHalt = normalize(name) === normalize(GO_TO_SKILL);
       return `
-        <a href="${skill.path}" class="dbt-card-button${isHalt ? ' is-go-to' : ''}" data-dbt-index="${index}" aria-label="Open ${escapeHtml(name)} skill card">
+        <a href="${skill.path}" target="_blank" rel="noopener" style="display:block;text-decoration:none;color:inherit" class="dbt-card-button${isHalt ? ' is-go-to' : ''}" data-dbt-index="${index}" aria-label="Open ${escapeHtml(name)} skill card">
           <img src="${skill.path}" alt="${escapeHtml(name)} skill card" loading="lazy">
           <span class="dbt-card-label">
             <strong>${escapeHtml(name)}</strong>
@@ -438,7 +438,7 @@
     if (button.id !== 'drawDbtSkill') return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    location.assign(state.skills[Math.floor(Math.random() * state.skills.length)].path);
+    window.open(state.skills[Math.floor(Math.random() * state.skills.length)].path, '_blank', 'noopener');
   }, true);
   viewer.addEventListener('close', () => { viewer.style.removeProperty('display'); viewer.style.removeProperty('visibility'); });
   closeButton?.addEventListener('click', () => { viewer.close(); viewer.style.removeProperty('display'); viewer.style.removeProperty('visibility'); });
