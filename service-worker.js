@@ -1,4 +1,4 @@
-const CACHE_NAME = 'grizzlyjohn-v46-recovery-taps';
+const CACHE_NAME = 'grizzlyjohn-v47-compact-recovery';
 const APP_SHELL = [
   './',
   './index.html',
