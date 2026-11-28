@@ -343,6 +343,37 @@
     setTimeout(() => openViewer(index), 180);
   }
 
+
+  function showArtwork(index) {
+    const skill = state.skills[index];
+    if (!skill) return;
+    const overlay = document.createElement('section');
+    overlay.setAttribute('role','dialog');
+    overlay.setAttribute('aria-modal','true');
+    overlay.setAttribute('aria-label',cleanName(skill.name));
+    overlay.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#eee9dd;overflow:auto;padding: max(20px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));color:#2f4636;';
+    overlay.innerHTML='<div style="max-width:800px;margin:auto"><h2>'+escapeHtml(cleanName(skill.name))+'</h2><img style="display:block;width:100%;height:auto;border-radius:12px" alt="'+escapeHtml(cleanName(skill.name))+'" src="'+skill.path+'"><div style="display:flex;gap:10px;flex-wrap:wrap;margin:16px 0"><a class="button button-primary" download="'+escapeHtml(skill.name)+'" href="'+skill.path+'">Save image</a><button class="button button-primary" type="button" data-art-share>Share image</button></div><button class="button button-secondary" type="button" data-art-back>← Back to Recovery Tools</button><p role="status" data-art-status></p></div>';
+    document.body.appendChild(overlay);
+    const back=overlay.querySelector('[data-art-back]');
+    const previous=document.activeElement;
+    const close=()=>{overlay.remove();previous?.focus();};
+    back.addEventListener('click',close);
+    overlay.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+    back.focus();
+    let file;
+    const ready=fetch(skill.path).then(r=>{if(!r.ok)throw Error('Image unavailable');return r.blob();}).then(b=>{file=new File([b],skill.name,{type:b.type||'image/png'});}).catch(()=>{});
+    const share=overlay.querySelector('[data-art-share]');
+    share.disabled=true;
+    ready.then(()=>{share.disabled=false;});
+    share.addEventListener('click',async()=>{
+      try {
+        if(file && navigator.canShare?.({files:[file]})) await navigator.share({files:[file],title:cleanName(skill.name)});
+        else if(navigator.share) await navigator.share({url:new URL(skill.path,location.href).href,title:cleanName(skill.name)});
+        else overlay.querySelector('[data-art-status]').textContent='Use Save image to keep a copy and share it from your device.';
+      } catch(e){if(e.name!=='AbortError')overlay.querySelector('[data-art-status]').textContent='Sharing unavailable. Try Save image instead.';}
+    });
+  }
+
   function render() {
     if (count) count.textContent = `${state.skills.length} tools`;
     grid.innerHTML = state.skills.map((skill, index) => {
@@ -436,10 +467,9 @@
     const button = event.target.closest('#dbtCardGrid [data-dbt-index], #drawDbtSkill');
     if (!button) return;
     // A real link remains usable even if the modal cannot open.
-    if (button.id !== 'drawDbtSkill') return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    window.open(state.skills[Math.floor(Math.random() * state.skills.length)].path, '_blank', 'noopener');
+    showArtwork(button.id === 'drawDbtSkill' ? Math.floor(Math.random() * state.skills.length) : Number(button.dataset.dbtIndex));
   }, true);
   viewer.addEventListener('close', () => { viewer.style.removeProperty('display'); viewer.style.removeProperty('visibility'); });
   closeButton?.addEventListener('click', () => { viewer.close(); viewer.style.removeProperty('display'); viewer.style.removeProperty('visibility'); });
