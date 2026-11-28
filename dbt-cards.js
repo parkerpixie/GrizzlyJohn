@@ -454,7 +454,7 @@
 
 [
   ['park-badges.js?v=20260820-3', 'parkBadges'],
-  ['qa-fixes.js?v=20260820-3', 'qaFixes'],
+  ['qa-fixes.js?v=20261128-4', 'qaFixes'],
   ['john-extras.js?v=20260820-3', 'johnExtras'],
   ['art-upgrades.js?v=20260820-3', 'artUpgrades'],
   ['listen-upgrades.js?v=20260820-3', 'listenUpgrades']
