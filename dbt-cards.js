@@ -137,6 +137,11 @@
     }
     viewer.style.setProperty('display', 'block', 'important');
     viewer.style.setProperty('visibility', 'visible', 'important');
+    viewer.style.setProperty('position', 'fixed', 'important');
+    viewer.style.setProperty('inset', '0', 'important');
+    viewer.style.setProperty('margin', 'auto', 'important');
+    viewer.style.setProperty('z-index', '2147483647', 'important');
+    viewer.style.setProperty('opacity', '1', 'important');
   }
 
   function setToolboxExpanded(expanded) {
@@ -343,13 +348,13 @@
       const name = cleanName(skill.name);
       const isHalt = normalize(name) === normalize(GO_TO_SKILL);
       return `
-        <button class="dbt-card-button${isHalt ? ' is-go-to' : ''}" type="button" data-dbt-index="${index}" aria-label="Open ${escapeHtml(name)} skill card">
+        <a href="${skill.path}" class="dbt-card-button${isHalt ? ' is-go-to' : ''}" data-dbt-index="${index}" aria-label="Open ${escapeHtml(name)} skill card">
           <img src="${skill.path}" alt="${escapeHtml(name)} skill card" loading="lazy">
           <span class="dbt-card-label">
             <strong>${escapeHtml(name)}</strong>
             <span>${isHalt ? 'John’s go-to · Tap to read' : 'Tap to read'}</span>
           </span>
-        </button>`;
+        </a>`;
     }).join('');
 
 
@@ -429,9 +434,11 @@
   document.addEventListener('click', event => {
     const button = event.target.closest('#dbtCardGrid [data-dbt-index], #drawDbtSkill');
     if (!button) return;
+    // A real link remains usable even if the modal cannot open.
+    if (button.id !== 'drawDbtSkill') return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    openViewer(button.id === 'drawDbtSkill' ? Math.floor(Math.random() * state.skills.length) : Number(button.dataset.dbtIndex));
+    location.assign(state.skills[Math.floor(Math.random() * state.skills.length)].path);
   }, true);
   viewer.addEventListener('close', () => { viewer.style.removeProperty('display'); viewer.style.removeProperty('visibility'); });
   closeButton?.addEventListener('click', () => { viewer.close(); viewer.style.removeProperty('display'); viewer.style.removeProperty('visibility'); });
