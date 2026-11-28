@@ -21,6 +21,7 @@
     '5-4-3-2-1 Grounding Skill.png'
   ];
 
+  const TOOL_DESCRIPTIONS = {"HALT":"Check whether hunger, anger, loneliness or tiredness is affecting you.","ABC Please":"Build emotional resilience by taking care of your daily needs.","Check The Facts":"Separate what happened from what you are assuming.","Cope Ahead":"Prepare for a situation you expect to be difficult.","DEAR MAN":"Ask for what you need or set a boundary clearly.","FAST":"Protect your self-respect during difficult conversations.","GIVE":"Keep relationships healthy during difficult conversations.","How":"Practice mindfulness without judgment.","IMPROVE":"Make a difficult moment more manageable.","Opposite Action":"Choose a helpful action when an emotional urge does not fit the facts.","Problem Solving":"Work through a problem you can change.","Radical Acceptance":"Face a reality you cannot change right now.","Self Soothe":"Comfort yourself using your senses.","STOP":"Pause before reacting impulsively.","TIPP":"Manage intense emotions through body-based strategies.","What":"Practice observing, describing and participating mindfully.","WISE MIND":"Balance emotion and reason before making a decision.","RAIN":"Meet difficult emotions with awareness and self-compassion.","5-4-3-2-1 Grounding":"Reconnect with the present through your senses."};
   const GO_TO_SKILL = 'HALT';
   const grid = document.getElementById('dbtCardGrid');
   const count = document.getElementById('dbtCount');
@@ -349,11 +350,11 @@
       const isHalt = normalize(name) === normalize(GO_TO_SKILL);
       return `
         <a href="${skill.path}" target="_blank" rel="noopener" style="display:block;text-decoration:none;color:inherit" class="dbt-card-button${isHalt ? ' is-go-to' : ''}" data-dbt-index="${index}" aria-label="Open ${escapeHtml(name)} skill card">
-          <img src="${skill.path}" alt="${escapeHtml(name)} skill card" loading="lazy">
           <span class="dbt-card-label">
             <strong>${escapeHtml(name)}</strong>
             <span>${isHalt ? 'John’s go-to · Tap to read' : 'Tap to read'}</span>
           </span>
+          <span class="dbt-card-description" style="display:block;padding:0 13px 12px;font-size:.82rem;line-height:1.4;color:#625e55">${escapeHtml(TOOL_DESCRIPTIONS[name] || "")}</span>
         </a>`;
     }).join('');
 
