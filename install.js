@@ -93,7 +93,7 @@
     return;
   }
 
-  showGate();
+  if (!window.matchMedia("(min-width: 950px)").matches) showGate();
 
   const ua = navigator.userAgent || '';
   const likelyIOS = /iPhone|iPad|iPod/i.test(ua);

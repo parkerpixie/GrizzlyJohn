@@ -1,5 +1,6 @@
-const CACHE_NAME = 'grizzlyjohn-v47-compact-recovery';
+const CACHE_NAME = 'grizzlyjohn-v48-trail';
 const APP_SHELL = [
+  "./trail.js", "./trail.css", "./trail-sync.js",
   './',
   './index.html',
   './styles.css',

@@ -1,0 +1,114 @@
+document.addEventListener('DOMContentLoaded',()=>{
+  const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s));
+  const esc=s=>String(s??'').replace(/[&<>"']/g,x=>'&#'+x.charCodeAt(0)+';');
+  const key=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+  const today=()=>key(new Date()), date=s=>new Date(s+'T12:00:00');
+  const read=(k,def=[])=>JSON.parse(localStorage.getItem('grizzlyjohn:'+k)??JSON.stringify(def));
+  const write=(k,v)=>{try{localStorage.setItem('grizzlyjohn:'+k,JSON.stringify(v));return true}catch{alert('Could not save. Keep this screen open and check available storage.');return false}};
+  const nav=[['today','Today'],['days','My Days'],['journal','Journal'],['toolbox','Toolbox'],['night','Sleep'],['health','Health'],['roam','Roam'],['wisdom','Wisdom'],['quest','Quest'],['listen','Campfire'],['sync','Sync & backup']];
+  const link=(id,label,cls='')=>'<button class="trailBtn '+cls+'" data-nav="'+id+'">'+label+'</button>';
+  const art=(n,alt='Grizz and Blue')=>'<img class="trailArt" src="graphics/GrizzlyJohn%20Blue%200'+n+'.png" alt="'+alt+'">';
+  const panel=(id,title,markup)=>$('main').insertAdjacentHTML('beforeend','<section class="screen trailScreen" id="'+id+'" data-screen><p class="eyebrow">GRIZZLYJOHN &nbsp; / &nbsp; FIELD GUIDE</p><h1>'+title+'</h1>'+markup+'</section>');
+  $('.app-shell').insertAdjacentHTML('afterbegin','<aside id="trailRail"><div><img src="GrizzlyJohn%20App%20Icon.png" alt="">GrizzlyJohn</div>'+nav.map(([id,s])=>link(id,s)).join('')+'<button class="trailBtn" id="trailSettings">Settings</button><button class="trailBtn" id="trailText">A+ Larger text</button></aside>');
+  $('.topbar').insertAdjacentHTML('beforeend','<div id="trailActions">'+link('sync','Sync & backup')+'<button id="trailInstall" class="trailBtn">Laptop setup</button></div>');
+  $('#trailSettings').onclick=()=>$('#settingsButton').click();
+  function scale(on){document.documentElement.classList.toggle('trailBig',on);$('#trailText').textContent=on?'A− Standard text':'A+ Larger text'}
+  scale(localStorage.trailLarge==='yes');
+  $('#trailText').onclick=()=>{localStorage.trailLarge=localStorage.trailLarge==='yes'?'no':'yes';scale(localStorage.trailLarge==='yes')};
+  document.body.insertAdjacentHTML('beforeend','<dialog id="trailGuide"><h2>Park Grizz on your laptop</h2><p>Open grizzlyjohn.netlify.app in your usual Microsoft Edge profile. Press <b>Ctrl + D</b>, then choose <b>Done</b> to keep a favorite.</p><p>For an app icon, open the Edge menu (…) and look for <b>Apps → Install this site as an app</b>. Apps may be under More tools. Select Install, then Pin to taskbar if offered.</p><p>Use the same Edge profile every time. Your phone data comes over separately through Sync &amp; backup.</p><button class="trailBtn">Got it</button></dialog>');
+  $('#trailInstall').onclick=()=>$('#trailGuide').showModal();$('#trailGuide button').onclick=()=>$('#trailGuide').close();
+  const home=$('#today');
+  $('.home-hero-v2').insertAdjacentHTML('afterend','<div id="trailCharts"></div><div id="trailShort">'+nav.slice(1,5).map(([id,l])=>link(id,l)).join('')+'</div><div id="trailColumns"><div id="trailLeft"></div><div id="trailRight"></div></div>');
+  $('#trailLeft').append($('.gold-stars-card'),$('.gratitude-card'),$('.daily-meetings'));
+  $('#trailRight').append($('#weatherCard'),$('.keep-close-section'),$('.today-so-far'));
+  $('#goldStarChecklist').before(Object.assign(document.createElement('p'),{textContent:'Check a box to give yourself a star.'}));
+  function chart(){
+    const days=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()+i-6);return key(d)});
+    const stars=read('v2:goldStarDays'),sleep=read('v3:health:sleepEntries'),lanes=read('laneCheckIns');
+    const series=(label,values,unit,id,color)=>{
+      const max=Math.max(1,...values),total=values.reduce((a,v)=>a+(v||0),0);
+      const count=values.filter(v=>v!=null).length;
+      const summary=unit==='h'?(count?(total/count).toFixed(1)+' h avg':'No nights'):total+' total';
+      return '<button class="trailGraph" style="--series:'+color+'" data-nav="'+id+'"><strong>'+label+'<span>'+summary+'</span></strong><div>'+values.map((v,i)=>'<div title="'+days[i]+'"><b>'+(v==null?'–':Number(v.toFixed(1)))+'</b><i style="height:'+Math.round(53*(v||0)/max)+'px"></i>'+date(days[i]).toLocaleDateString('en-US',{weekday:'short'})+'</div>').join('')+'</div></button>';
+    };
+    $('#trailCharts').innerHTML=series('Gold Stars',days.map(d=>stars.find(s=>s.date===d)?.completedStarIds?.length||0),'','days','#ce8a21')+series('Sleep • hours',days.map(d=>sleep.find(s=>s.date===d)?.hours??null),'h','night','#39766a')+series('Lane check-ins',days.map(d=>lanes.filter(l=>l.date===d).length),'','days','#b05435');
+    $('#dynamicGreetingSub').textContent='Your last 7 days, including today.';
+  }
+  function refresh(){try{chart()}catch{$('#trailCharts').textContent='Some history could not be read. Your saved entries are unchanged.'}}
+  refresh();new MutationObserver(refresh).observe($('#goldStarChecklist'),{childList:true});
+  window.addEventListener('grizzlyjohn:lane-saved',refresh);
+  panel('days','My Days','<div class="trailPair"><article class="card" id="trailCal"></article><article class="card" id="trailDay"></article></div>');
+  let selected=today();
+  function renderDays(){
+    const d=date(selected), y=d.getFullYear(),m=d.getMonth(),start=new Date(y,m,1);
+    const records={};
+    function add(day,text){(records[day]??=[]).push(text)}
+    const time=e=>e.timestamp?new Date(e.timestamp).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+' · ':'';
+    for(const x of read('laneCheckIns'))add(x.date,time(x)+({'express-weaving':'Express / Weaving','nascar-15mph':'NASCAR 15–20','third-cruise':'3rd / Cruise','rv-tow-mode':'RV Tow Mode','wisconsin-nice':'Wisconsin Nice'}[x.laneId]||x.laneId)+(x.note?' · '+x.note:''));
+    for(const x of read('v2:gratitudeEntries'))add(x.date,time(x)+'Gratitude · '+x.text);
+    for(const x of read('v2:feelingCheckIns'))add(x.date,time(x)+'Feelings · '+(x.feelings||[]).join(', '));
+    for(const x of read('v3:health:sleepEntries'))add(x.date,'Sleep · '+Math.round(x.hours*10)/10+' h · '+(x.subjectiveLabel||x.quality));
+    for(const x of read('trailNotes'))add(x.date,time(x)+x.title+' · '+x.text);
+    const defs=read('v2:goldStarDefinitions'),stars={};
+    for(const x of read('v2:goldStarDays'))if(x.completedStarIds?.length){
+      stars[x.date]=true;add(x.date,'★ '+x.completedStarIds.map(id=>defs.find(z=>z.id===id)?.label||'Gold Star').join(' · '))}
+    let cal='<div class="trailLine"><button class="trailBtn" data-month="-1">Prev</button><h2>'+d.toLocaleDateString('en-US',{month:'long',year:'numeric'})+'</h2><button class="trailBtn" data-month="1">Next</button></div><div class="trailDates">'+[...'SMTWTFS'].map(c=>'<b>'+c+'</b>').join('')+'<div></div>'.repeat(start.getDay());
+    for(let i=1;i<=new Date(y,m+1,0).getDate();i++){
+      const k=key(new Date(y,m,i));
+      cal+='<button data-day="'+k+'" aria-pressed="'+(k===selected)+'">'+i+'<small>'+(records[k]?'● ':'')+(stars[k]?'★':'')+'</small></button>';
+    }
+    $('#trailCal').innerHTML=cal+'</div><p>● Activity &nbsp; ★ Stars</p><button class="trailBtn" data-day="'+today()+'">Back to today</button>';
+    $('#trailDay').innerHTML='<h2>'+d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})+'</h2>'+(records[selected]||['No entries for this day.']).map(x=>'<p class="trailRecord">'+esc(x)+'</p>').join('')+link('journal','Open journal')+' '+link('night','Sleep log');
+  }
+  $('#trailCal').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=date(selected);selected=b.dataset.day||key(new Date(d.getFullYear(),d.getMonth()+Number(b.dataset.month),1));renderDays()};
+  function editor(id,title,placeholder,extra){
+    panel(id,title,'<div class="trailPair">'+extra+'<article class="card"><h2>'+(id==='journal'?'My trail journal':'What am I noticing?')+'</h2><label>Title<input maxlength="100" placeholder="'+placeholder+'"></label><label>Your thoughts<textarea rows="8" maxlength="12000" placeholder="Write a little or a lot…"></textarea></label><button class="trailBtn primaryTrail">Save to My Days</button><p role="status"></p>'+link('days','Open My Days')+'</article></div>');
+    const holder=$('#'+id),input=holder.querySelector('input'),area=holder.querySelector('textarea'),msg=holder.querySelector('[role=status]'),k='trailDraft-'+id;
+    const draft=read(k,{});input.value=draft.title||'';area.value=draft.text||'';
+    holder.oninput=()=>{if(write(k,{title:input.value,text:area.value}))msg.textContent='Draft saved on this device.'};
+    holder.querySelector('.primaryTrail').onclick=()=>{
+      if(!area.value.trim()){msg.textContent='Write a thought first.';return}
+      const entry={date:today(),timestamp:new Date().toISOString(),title:input.value.trim()||placeholder,text:area.value.trim()};
+      if(write('trailNotes',[entry,...read('trailNotes')])){
+        localStorage.removeItem('grizzlyjohn:'+k);input.value=area.value='';selected=today();msg.textContent='Saved to My Days.';alongside();
+      }
+    };
+  }
+  function alongside(){$('#trailAlong').innerHTML=art(3)+'<h2>Alongside this entry</h2>'+read('laneCheckIns').filter(x=>x.date===today()).map(x=>'<p class="trailRecord">'+esc(new Date(x.timestamp).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+' · '+x.laneId.replaceAll('-',' ')+' '+(x.note||''))+'</p>').join('')+link('days','See the day')}
+  editor('journal','Journal','A walk with Blue','<article class="card" id="trailAlong"></article>');
+  editor('toolbox','My recovery toolbox','RAIN reflection','<article class="card"><h2>RAIN</h2><p>Recognize · Allow · Investigate · Nurture</p><img id="rainSmall" src="RAIN%20Skill.png" alt="RAIN skill"><button class="trailBtn" id="rainExpand">Enlarge artwork</button> <button class="trailBtn" data-open-recovery-toolbox>All recovery tools</button> '+link('wisdom','Wisdom & breathing')+'</article>');
+  document.body.insertAdjacentHTML('beforeend','<dialog id="rainLarge"><button class="trailBtn">Close artwork</button><img src="RAIN%20Skill.png" alt="RAIN skill"></dialog>');
+  $('#rainExpand').onclick=()=>$('#rainLarge').showModal();$('#rainLarge button').onclick=()=>$('#rainLarge').close();
+  panel('night','How did you sleep?','<div class="trailPair"><div id="trailSleep"></div><div><article class="card" id="nightStory"></article>'+link('health','Open Health')+'</div></div>');
+  function night(){
+    const item=read('v3:health:sleepEntries').sort((a,b)=>b.date.localeCompare(a.date))[0];
+    const fmt=n=>Math.floor(n/60)+' h '+n%60+' min',clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+    $('#nightStory').innerHTML=art(5)+'<h2>Last recorded night</h2>'+(item?'<p>'+esc(item.date)+' · '+fmt(Math.round(item.hours*60))+' asleep</p><strong>'+esc(item.subjectiveLabel||item.quality)+'</strong>'+(item.stretches||[]).map((s,i,a)=>(i?'<p>Awake · '+Math.round((Date.parse(s.startedAt)-Date.parse(a[i-1].endedAt))/60000)+' min</p>':'')+'<p class="trailRecord">'+clock(s.startedAt)+' – '+clock(s.endedAt)+(s.note?' · '+esc(s.note):'')+'</p>').join(''):'<p>Finish a night to see your sleep stretches and time awake here.</p>');
+  }
+  $('#roam').insertAdjacentHTML('afterbegin','<article class="card trailPack"><div><p class="eyebrow">ROAMING WITH BLUE</p><h2>My desert daypack</h2><div id="packItems"></div><strong id="packTotal"></strong></div><div>'+art(2)+'<h2>A day out with Blue</h2><p>Saguaro National Park · Arizona</p><a href="https://www.nps.gov/sagu/planyourvisit/pets.htm" target="_blank" rel="noopener">Check the park’s pet rules</a></div></article>');
+  function pack(){
+    const items=['Water bottles','Trail map','Binoculars','Blue’s travel bowl'],data=read('trailPack',{});
+    $('#packItems').innerHTML=items.map((s,i)=>'<label><input type="checkbox" data-pack="'+i+'" '+(data[i]?'checked':'')+'> '+s+'</label>').join('');
+    $('#packTotal').textContent=items.filter((_,i)=>data[i]).length+' of 4 packed';
+  }
+  $('#packItems').onchange=e=>{write('trailPack',{...read('trailPack',{}),[e.target.dataset.pack]:e.target.checked});pack()};
+  document.addEventListener('click',event=>{
+    const id=event.target.closest('[data-nav]')?.dataset.nav;
+    if(!id)return;
+    all('#trailRail [data-nav]').forEach(b=>b.classList.toggle('here',b.dataset.nav===id));
+    if(id==='days')renderDays();
+    if(id==='journal')alongside();
+    if(id==='roam')pack();
+    const sleep=$('#sleepTrackerCard');
+    if(id==='night'){if(sleep)$('#trailSleep').append(sleep);night()}
+    else if(sleep&&$('#trailSleep').contains(sleep))$('#sleepAnchor').after(sleep);
+    if(id==='today')refresh();
+  });
+  $('#trailRail button').classList.add('here');
+  function hookSleep(){
+    const el=$('#sleepTrackerCard');if(!el)return;
+    el.insertAdjacentHTML('beforebegin','<div id="sleepAnchor" hidden></div>');
+    new MutationObserver(()=>{refresh();if($('#night').classList.contains('is-active'))night()}).observe(el,{childList:true});
+  }
+  window.addEventListener('load',hookSleep);
+});

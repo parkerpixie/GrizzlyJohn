@@ -1,0 +1,118 @@
+#trailRail,#trailInstall{display:none}
+.trailBtn,.trailDates button,.trailGraph{border:1px solid #a3b4a7;background:#fffcf3;color:#214537;border-radius:12px;font:700 1rem/1.25 'DM Sans',Arial,sans-serif;padding:10px 13px;min-height:44px;cursor:pointer}
+.trailBtn:hover,.trailDates button:hover,.trailGraph:hover{background:#ffebbe}
+.trailBtn.primaryTrail,.trailDates button[aria-pressed=true]{background:#214d3c;color:white}
+.trailBtn:focus-visible,.trailGraph:focus-visible{outline:4px solid #d48923}
+#trailActions{display:flex;gap:8px;flex-wrap:wrap}
+#trailCharts,#trailShort,.trailPair,.trailPack,.trailDates{display:grid;gap:16px}
+#trailCharts{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:17px}
+.trailGraph{background:#fffcf4;box-shadow:0 4px 16px #4224000b;border-color:#dcd4c1;text-align:left;padding:15px}
+.trailGraph strong,.trailLine{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.trailGraph strong{font-size:1.14rem}
+.trailGraph span{font-size:.95rem;color:#6d4821}
+.trailGraph>div{display:flex;align-items:flex-end;margin-top:9px}
+.trailGraph>div>div{flex:1;display:grid;text-align:center;justify-items:center;font-size:.85rem;color:#54655e}
+.trailGraph i{width:60%;background:var(--series);border-radius:6px 6px 2px 2px;margin:3px 0 5px;min-height:2px}
+.trailGraph b{color:#1e382c;font-size:.95rem}
+.trailPair,.trailPack{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.trailPair>*,#trailColumns>*{min-width:0}
+.trailScreen h1{font-size:clamp(2rem,4vw,3rem);margin:8px 0 20px}
+.trailScreen h2,.trailPack h2,#trailGuide h2{font-size:1.55rem;margin-bottom:10px}
+.trailScreen p,#trailGuide p,.trailPack p{line-height:1.5;margin:10px 0 15px}
+.trailScreen .card,.trailPack{margin-bottom:15px;overflow-wrap:anywhere}
+.trailScreen label,.trailPack label{display:block;font-size:1.1rem;font-weight:600;margin:14px 0}
+.trailScreen input:not([type=checkbox]),.trailScreen textarea{display:block;width:100%;font:inherit;padding:12px;background:white;border-radius:10px;border:1px solid #a2ab97;margin:7px 0;color:#183b2b}
+.trailPack input,.trailScreen input[type=checkbox]{width:24px;height:24px;accent-color:#254838;vertical-align:middle}
+.trailArt,#rainSmall{display:block;width:100%;height:240px;object-fit:contain;margin-bottom:15px}
+#rainSmall{height:350px}
+#rainLarge,#trailGuide{width:min(900px,96%);border:0;border-radius:18px;padding:20px;background:#fff9ee;color:#223d31;margin:auto}
+#trailGuide{max-width:520px}
+#rainLarge img{display:block;width:100%;max-height:77vh;object-fit:contain}
+#rainLarge::backdrop,#trailGuide::backdrop{background:#15271ecc}
+.trailDates{grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center;margin:18px 0}
+.trailDates button{padding:4px 0;min-height:58px;font-size:1.1rem}
+.trailDates small{display:block;font-size:.82rem;min-height:18px}
+.trailRecord{border-bottom:1px solid #dcd5c2;padding-bottom:13px;white-space:pre-line}
+#trailShort{grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:12px}
+#trailShort button{padding:6px;font-size:.92rem}
+#trailRight #todayLaneCard{margin:12px 0}
+#trailLeft .gold-star-item{cursor:pointer;min-height:50px}
+#trailLeft .gold-star-item input{width:24px;height:24px}
+#trailLeft .gold-star-item:after{content:'Give me a star';background:#23513c;color:#fff;padding:8px;border-radius:8px;font-weight:700;font-size:.91rem;text-align:center}
+#trailLeft .gold-star-item.is-complete:after{content:'Undo star';background:#ffdb87;color:#332c21}
+#trailLeft .gold-star-item{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center}
+#trailLeft .gold-star-item span{overflow-wrap:anywhere}
+#trailLeft .gold-star-ideas summary{font-size:1rem}
+#syncStatus,#trailCode{background:#e5efdf;border-radius:10px;font-weight:700;padding:14px;white-space:pre-line}
+#syncStatus:empty,#trailCode:empty{display:none}
+#trailCode{font:700 1.2rem/1.6 monospace;user-select:all}
+#sync .trailBtn{margin:4px 4px 4px 0}
+#sync .trailBtn:disabled{opacity:.55}
+#sync .trailBtn[hidden]{display:none}
+@media(min-width:950px){
+html.trailBig{font-size:20px}
+body .app-shell{width:100%;max-width:1640px;padding-left:216px;padding-bottom:30px}
+body .bottom-nav,.app-shell #settingsButton,#trailShort{display:none!important}
+#trailRail{display:flex;flex-direction:column;position:fixed;top:0;bottom:0;margin-left:-216px;width:216px;background:#193e33;color:#fff8e8;padding:14px;gap:clamp(2px,.65vh,8px);overflow-y:auto;z-index:22}
+#trailRail>div{display:flex;align-items:center;gap:8px;font:700 21px Georgia,serif;margin-bottom:12px}
+#trailRail img{width:47px;border-radius:12px}
+#trailRail button{background:transparent;color:inherit;border-color:transparent;text-align:left;font-size:1.11rem;min-height:clamp(42px,5.8vh,58px);flex-shrink:0}
+#trailRail button.here,#trailRail button:hover{background:#fed58b;color:#1e3c32}
+#trailRail #trailSettings,#trailText{border-top:1px solid #789783}
+#trailInstall{display:block}
+.topbar .brand{visibility:hidden;width:0;overflow:hidden}
+.app-shell .topbar{padding:9px 24px;min-height:64px}
+#trailActions{margin-left:auto}
+.app-shell .screen{padding:12px 26px 30px}
+#today .home-hero-v2{padding:0;margin:0 0 10px;min-height:0}
+#today .home-hero-v2 img{width:104px;height:100px;object-fit:contain}
+#today #dynamicGreeting{font-size:2.5rem;margin:4px 0}
+#trailColumns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+#trailRight{display:flex;flex-direction:column}
+#trailRight #todayLaneCard{order:-1;margin:0 0 14px}
+#trailRight .lane-mini-image{width:100%;height:auto;max-height:104px;object-fit:contain}
+#trailRight .lane-mini-choice>span{font-size:.92rem}
+#trailRight .lane-home-strip{grid-template-columns:repeat(5,minmax(0,1fr))}
+#trailLeft .gold-star-item,#today p,#today input{font-size:1.04rem}
+#trailLeft .gold-star-item{padding:8px}
+#trailLeft .gold-star-mark{display:none}
+#trailLeft .gold-star-item{grid-template-columns:auto 1fr auto}
+.trailScreen,.trailPack{font-size:1.12rem}
+#trailLeft .gold-stars-card{padding:19px}
+#trailLeft .gold-stars-card h2{font-size:1.65rem}
+#trailLeft .gold-stars-card .eyebrow{font-size:.86rem}
+#trailLeft .today-inline-form input{min-width:0}
+#trailRight .lane-day-list{max-height:none}
+}
+@media(max-width:949px){
+.trailPair,.trailPack{grid-template-columns:minmax(0,1fr)}
+#trailActions{order:1}
+.topbar .brand{flex:1;min-width:0}
+.topbar .brand small{display:none}
+.app-shell .topbar{padding:8px;gap:5px}
+#trailActions button{font-size:.84rem;padding:5px}
+#trailCharts{grid-template-columns:1fr;gap:8px}
+.trailGraph{padding:9px 12px}
+.trailGraph strong{font-size:1rem}
+.trailGraph>div{margin:3px 0 0}
+.trailGraph i{max-height:32px;transform:scaleY(.65);transform-origin:bottom;margin:-3px 0 3px}
+#trailLeft .gold-star-item:after{max-width:80px;font-size:.82rem}
+#trailLeft .gold-star-item{gap:5px;padding:7px}
+#trailLeft .gold-star-mark{display:none}
+#trailLeft .gold-star-item{grid-template-columns:auto 1fr auto}
+.trailScreen .card{padding:13px}
+.trailLine h2{font-size:1rem}
+.trailLine button{padding:7px}
+.trailDates{gap:2px}
+}
+#sync [hidden]{display:none!important}
+#trailReceipt{background:#dfeede;padding:12px;border-radius:12px;font-weight:bold}
+@media(min-width:950px){
+.app-shell .topbar .brand{display:none}
+.app-shell .topbar:before{content:'Stay grounded. Stay curious. Behave-ish.';font:italic 1.14rem Georgia,serif;color:#314c3a}
+#trailLeft .gold-star-item{min-height:46px;padding:5px 9px}
+#trailLeft .gold-stars-card .today-form-status:empty{display:none}
+}
+#syncStatus{scroll-margin-top:95px}
+#sync #applyTrail{background:#854221}
+@media(max-width:949px){#trailLeft .gold-star-item:after{max-width:88px}}
