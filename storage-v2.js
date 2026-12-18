@@ -729,7 +729,7 @@
       try {
         for (let index = 0; index < storage.length; index += 1) {
           const key = storage.key(index);
-          if (typeof key === 'string' && key.startsWith('grizzlyjohn:')) data[key] = storage.getItem(key);
+          if (typeof key === 'string' && key.startsWith('grizzlyjohn:') && !key.startsWith('grizzlyjohn:v5:cloud:')) data[key] = storage.getItem(key);
         }
       } catch (error) {
         return { ok: false, reason: String(error?.message || error) };

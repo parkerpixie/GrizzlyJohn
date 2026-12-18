@@ -1,6 +1,6 @@
-const CACHE_NAME = 'grizzlyjohn-v48-trail';
+const CACHE_NAME = 'grizzlyjohn-v49-onedrive';
 const APP_SHELL = [
-  "./trail.js", "./trail.css", "./trail-sync.js",
+  "./trail.js", "./trail.css", "./drive-merge.js", "./onedrive.js", "./gj-msal.js", "./gj-client.js",
   './',
   './index.html',
   './styles.css',
@@ -34,8 +34,6 @@ const APP_SHELL = [
   './storage-v2.js',
   './health-v3.js',
   './settings-v2.js',
-  './cloud-backup-v5.js',
-  './grizzly-usage.js',
   './feeling-families.js',
   './wisdom-patterns.js',
   './wisdom-thoughts.js',
@@ -124,6 +122,7 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin || event.request.headers.has("Authorization") || url.searchParams.has("code")) return;
   // Never cache encrypted backup responses or any Netlify function request.
   if (url.pathname.startsWith('/.netlify/functions/') || url.pathname === '/developer.html') return;
   const isCodeAsset = /\.(?:css|js)$/i.test(url.pathname);
@@ -134,6 +133,7 @@ self.addEventListener('fetch', event => {
   event.respondWith(
     fetch(networkRequest)
       .then(response => {
+        if (!response.ok) return response;
         const copy = response.clone();
         caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
         return response;

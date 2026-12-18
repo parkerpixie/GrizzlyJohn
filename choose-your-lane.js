@@ -272,7 +272,7 @@
     [120, 350, 800, 1600, 3200].forEach(delay => window.setTimeout(ensureFeature, delay));
   }
 
-  window.GrizzlyJohnLanes = Object.freeze({ LANES, readEntries, latestForDate, openLaneChooser, refresh: ensureFeature });
+  window.GrizzlyJohnLanes = Object.freeze({ LANES, readEntries, latestForDate, openLaneChooser, redraw: () => renderTodayCard(true), refresh: ensureFeature });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
   else start();
 })();

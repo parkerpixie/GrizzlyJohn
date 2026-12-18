@@ -1,0 +1,21 @@
+const assert=require('node:assert/strict');
+global.window={};
+require('../drive-merge.js');
+const m=window.GJMerge, a='a'.repeat(24), b='b'.repeat(24);
+const data=(draft,stars,pack)=>({'trailDraft-journal':JSON.stringify({text:draft}),
+ 'v2:goldStarDays':JSON.stringify([{date:'2026-12-18',completedStarIds:stars}]),trailPack:JSON.stringify(pack)});
+const first=data('start',[],{}), base=m.changed(m.empty(),first,a);
+const left=m.changed(base,data('one',['A'],{0:true}),a);
+const right=m.changed(base,data('two',['B'],{1:true}),b);
+const combined=m.merge(left,right);
+assert.equal(combined.conflicts.length,1);
+assert.equal(combined.conflicts[0].a.text,'one');
+const records=m.pack(combined.doc,first);
+assert.deepEqual(JSON.parse(records.trailPack),{0:true,1:true});
+assert.deepEqual(JSON.parse(records['v2:goldStarDays'])[0].completedStarIds.sort(),['A','B']);
+const erased=m.changed(left,first,b);
+assert.equal(m.merge(erased,left).conflicts.length,0);
+assert.deepEqual(m.unpack(m.pack(erased,records)),m.unpack(first));
+assert.throws(()=>m.unpack({'v5:cloud:recoverySecret':'"private"'}));
+assert.throws(()=>m.unpack({'gj-onedrive-trail':'{}'}));
+console.log('Drive merge, conflict, deletion and scope checks passed');

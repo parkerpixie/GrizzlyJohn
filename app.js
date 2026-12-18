@@ -363,6 +363,11 @@
     renderTodaySnapshot();
   }
 
+  window.addEventListener('gj-drive-applied',()=>{
+    for(const k of ['questCount','places','listeningLog','checkIns']) state[k]=storage.get(k,k==='questCount'?0:[]);
+    renderTodayV2();renderPlaces();renderListeningLog();renderPatterns();
+  });
+
   function setupTodayV2() {
     const api = window.GrizzlyJohnStorageV2;
     if (!api || !$('#gratitudeForm')) return;
