@@ -51,10 +51,14 @@ document.addEventListener('DOMContentLoaded',async()=>{
    if(!account||link&&account.homeAccountId!==link.account)throw Error('signin');
    try{return (await auth.acquireTokenSilent({account,scopes})).accessToken}catch{throw Error('signin')}
  }
+ let stage='start',responseStatus=0;
+ function checkpoint(part){stage=part;responseStatus=0}
  async function api(path,options={}){
+   checkpoint(options.method==='PUT'?'upload':path.includes('children')?'list':path.includes('approot')?'folder':'file details');
    const url=path.startsWith(graph)?path:graph+path;
    if(!url.startsWith(graph))throw Error('invalid');
    const r=await fetch(url,{...options,headers:{...options.headers,Authorization:'Bearer '+await token()},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(25000)});
+   responseStatus=r.status;
    if(r.status===401||r.status===403)throw Error('signin');
    if(r.status===429||r.status===503)backoff=Date.now()+1000*Math.max(30,Number(r.headers.get('Retry-After'))||60);
    if(!r.ok)throw Error(r.status===507?'full':'network');
@@ -71,12 +75,17 @@ document.addEventListener('DOMContentLoaded',async()=>{
  async function read(file,code){
    const tag=file.id+':'+file.eTag;
    if(file.eTag&&cache.has(tag)&&cache.get(tag).code===code)return cache.get(tag).doc;
-   const meta=await api('items/'+encodeURIComponent(file.id)+'?$select=id,@microsoft.graph.downloadUrl');
+   const meta=await api('items/'+encodeURIComponent(file.id)+'?select=id,@microsoft.graph.downloadUrl');
+   checkpoint('file address');
    const u=new URL(meta['@microsoft.graph.downloadUrl']);
    if(u.protocol!=='https:')throw Error('invalid');
-   const r=await fetch(u,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(25000)});
+   checkpoint('download');
+   const r=await fetch(u,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(25000)});
+   responseStatus=r.status;
    if(!r.ok)throw Error('network');
-   const doc=await decrypt(await r.text(),code);
+   const body=await r.text();
+   checkpoint('decrypt');
+   const doc=await decrypt(body,code);
    for(const k of cache.keys())if(k.startsWith(file.id+':'))cache.delete(k);
    cache.set(tag,{code,doc});return doc;
  }
@@ -84,7 +93,9 @@ document.addEventListener('DOMContentLoaded',async()=>{
  async function put(l,text){
    const file=await api('items/'+encodeURIComponent(folder)+':/'+filename(l)+':/content',{method:'PUT',headers:{'Content-Type':'text/plain'},body:text});
    if(!file.id||file.name!==filename(l))throw Error('network');
-   if(file.eTag){for(const k of cache.keys())if(k.startsWith(file.id+':'))cache.delete(k);cache.set(file.id+':'+file.eTag,{code:l.code,doc:await decrypt(text,l.code)})}
+   const stored=await read(file,l.code);
+   checkpoint('verify');
+   if(json(stored)!==json(await decrypt(text,l.code)))throw Error('network');
    return file;
  }
  function fail(e){
@@ -96,7 +107,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
    const msg={unlock:'Could not unlock the OneDrive copy. Check the code. Nothing was replaced.',invalid:'These records need review. Nothing was overwritten.',full:'OneDrive is full. Free space before switching devices.',missing:'The connected files are missing. Check OneDrive before making changes.',different:'This device already has separate entries. Keep both copies and ask Jen for help.'};
    if(msg[why]||e.name==='QuotaExceededError'){blocked=!!link;status('Check setup',msg[why]||'Device storage is full. Keep this window open and free space.');return}
    backoff=Math.max(backoff,Date.now()+15000);
-   status('Waiting',link?'Saved locally. Check the internet connection. GrizzlyJohn will retry while open.':'Connection unavailable. Check your internet and sign in again. No pairing was completed.');
+   status('Waiting',(link?'Saved locally. Check the internet connection. GrizzlyJohn will retry while open.':'Connection unavailable. Check your internet and sign in again. No pairing was completed.')+' ('+stage+' • '+(responseStatus||e.name)+')');
  }
  function schedule(ms=1000){
    clearTimeout(timer);if(!link||blocked||link.paused||review)return;
@@ -137,15 +148,18 @@ document.addEventListener('DOMContentLoaded',async()=>{
    if(!navigator.onLine)throw Error('network');
    const files=await list(),ours=filename(link);
    if(link.uploaded&&!files.some(x=>x.name===ours))throw Error('missing');
+   checkpoint('local history');
    const base=localStorage.getItem(ledger),raw=M.read(),old=await ledgerDoc();
    let doc=M.changed(old,raw,link.device),mine;
    for(const file of files){
      const remote=await read(file,link.code);
      if(file.name===ours)mine=remote;
+     checkpoint('compare');
      const result=M.merge(doc,remote);
      if(result.conflicts.length)return decide(result,raw,base);
      doc=result.doc;
    }
+   checkpoint('local update');
    const next=M.pack(doc,raw);
    const incoming=!same(raw,next);
    if(incoming&&!idle()){status('Update ready','Finish editing or leave the text field to receive changes.');return}
