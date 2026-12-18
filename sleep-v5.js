@@ -315,6 +315,7 @@
         }
       }catch(e){status(e.message||'Could not save sleep data.',true);}
     }
+    window.addEventListener("gj-drive-applied",event=>{if(event.detail?.includes("v3:health:sleepEntries"))render()});
     document.addEventListener('click',event=>{
       const choice=event.target.closest('[data-v5-rating]');
       if(choice){

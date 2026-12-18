@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <meta name="referrer" content="no-referrer">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#2f4636">
@@ -436,7 +437,7 @@
 
     <section class="settings-section">
       <h3>Backup / Restore</h3>
-      <p>Keep a copy before changing phones, browsers, or clearing site data.</p>
+      <p>A downloaded JSON backup contains private, unencrypted data. Keep it in a secure location.</p>
       <div class="settings-data-actions">
         <button class="button button-primary" id="backupData" type="button">Back Up My Data</button>
         <button class="button button-secondary" id="restoreData" type="button">Restore From Backup</button>
@@ -448,14 +449,14 @@
     <section class="settings-section settings-app-info">
       <h3>Grizzly John</h3>
       <p><strong>Version 3</strong></p>
-      <p>Your Grizzly John information lives on this device. Use Backup to keep a copy before changing phones, browsers, or clearing site data.</p>
+      <p>Your entries stay here unless you connect your personal OneDrive. Keep downloaded backups private.</p>
     </section>
   </dialog>
 
   <script src="storage-v2.js"></script>
   <script src="health-v3.js"></script>
   <script src="settings-v2.js"></script>
-  <script src="cloud-backup-v5.js"></script>
+
   <script src="feeling-families.js"></script>
   <script src="wisdom-patterns.js"></script>
   <script src="wisdom-thoughts.js"></script>
@@ -477,8 +478,11 @@
   <script src="health-v3-body-mind.js"></script>
   <script src="wisdom-v3-shelf.js"></script>
   <script src="breath-v3-clock.js"></script>
-  <script src="grizzly-usage.js"></script>
+
   <script src="trail.js"></script>
-  <script src="trail-sync.js"></script>
+  <script src="gj-client.js"></script>
+  <script src="gj-msal.js"></script>
+  <script src="drive-merge.js"></script>
+  <script src="onedrive.js"></script>
 </body>
 </html>

@@ -5,17 +5,17 @@ document.addEventListener('DOMContentLoaded',()=>{
   const today=()=>key(new Date()), date=s=>new Date(s+'T12:00:00');
   const read=(k,def=[])=>JSON.parse(localStorage.getItem('grizzlyjohn:'+k)??JSON.stringify(def));
   const write=(k,v)=>{try{localStorage.setItem('grizzlyjohn:'+k,JSON.stringify(v));return true}catch{alert('Could not save. Keep this screen open and check available storage.');return false}};
-  const nav=[['today','Today'],['days','My Days'],['journal','Journal'],['toolbox','Toolbox'],['night','Sleep'],['health','Health'],['roam','Roam'],['wisdom','Wisdom'],['quest','Quest'],['listen','Campfire'],['sync','Sync & backup']];
+  const nav=[['today','Today'],['days','My Days'],['journal','Journal'],['toolbox','Toolbox'],['night','Sleep'],['health','Health'],['roam','Roam'],['wisdom','Wisdom'],['quest','Quest'],['listen','Campfire'],['sync','OneDrive']];
   const link=(id,label,cls='')=>'<button class="trailBtn '+cls+'" data-nav="'+id+'">'+label+'</button>';
   const art=(n,alt='Grizz and Blue')=>'<img class="trailArt" src="graphics/GrizzlyJohn%20Blue%200'+n+'.png" alt="'+alt+'">';
   const panel=(id,title,markup)=>$('main').insertAdjacentHTML('beforeend','<section class="screen trailScreen" id="'+id+'" data-screen><p class="eyebrow">GRIZZLYJOHN &nbsp; / &nbsp; FIELD GUIDE</p><h1>'+title+'</h1>'+markup+'</section>');
   $('.app-shell').insertAdjacentHTML('afterbegin','<aside id="trailRail"><div><img src="GrizzlyJohn%20App%20Icon.png" alt="">GrizzlyJohn</div>'+nav.map(([id,s])=>link(id,s)).join('')+'<button class="trailBtn" id="trailSettings">Settings</button><button class="trailBtn" id="trailText">A+ Larger text</button></aside>');
-  $('.topbar').insertAdjacentHTML('beforeend','<div id="trailActions"><button class="trailBtn" id="jumpStars">Gold Stars</button><button class="trailBtn" id="jumpLane">Choose lane</button>'+link('sync','Sync & backup')+'<button id="trailInstall" class="trailBtn">Laptop setup</button></div>');
+  $('.topbar').insertAdjacentHTML('beforeend','<div id="trailActions"><button class="trailBtn" id="jumpStars">Gold Stars</button><button class="trailBtn" id="jumpLane">Choose lane</button>'+link('sync','OneDrive')+'<button id="trailInstall" class="trailBtn">Laptop setup</button></div>');
   $('#trailSettings').onclick=()=>$('#settingsButton').click();
   function scale(on){document.documentElement.classList.toggle('trailBig',on);$('#trailText').textContent=on?'A− Standard text':'A+ Larger text'}
   scale(localStorage.trailLarge==='yes');
   $('#trailText').onclick=()=>{localStorage.trailLarge=localStorage.trailLarge==='yes'?'no':'yes';scale(localStorage.trailLarge==='yes')};
-  document.body.insertAdjacentHTML('beforeend','<dialog id="trailGuide"><h2>Park Grizz on your laptop</h2><p>Open grizzlyjohn.netlify.app in your usual Microsoft Edge profile. Press <b>Ctrl + D</b>, then choose <b>Done</b> to keep a favorite.</p><p>For an app icon, open the Edge menu (…) and look for <b>Apps → Install this site as an app</b>. Apps may be under More tools. Select Install, then Pin to taskbar if offered.</p><p>Use the same Edge profile every time. Your phone data comes over separately through Sync &amp; backup.</p><button class="trailBtn">Got it</button></dialog>');
+  document.body.insertAdjacentHTML('beforeend','<dialog id="trailGuide"><h2>Park Grizz on your laptop</h2><p>Open grizzlyjohn.netlify.app in your usual Microsoft Edge profile. Press <b>Ctrl + D</b>, then choose <b>Done</b> to keep a favorite.</p><p>For an app icon, open the Edge menu (…) and look for <b>Apps → Install this site as an app</b>. Apps may be under More tools. Select Install, then Pin to taskbar if offered.</p><p>Use the same Edge profile every time. Open OneDrive in GrizzlyJohn to link your phone once.</p><button class="trailBtn">Got it</button></dialog>');
   $('#trailInstall').onclick=()=>$('#trailGuide').showModal();$('#trailGuide button').onclick=()=>$('#trailGuide').close();
   
   $('.home-hero-v2').insertAdjacentHTML('afterend','<div id="trailCharts"></div><div id="trailShort">'+nav.slice(1,5).map(([id,l])=>link(id,l)).join('')+'</div><div id="trailColumns"><div id="trailLeft"></div><div id="trailRight"></div></div>');
@@ -79,7 +79,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     holder.oninput=()=>{if(write(k,{title:input.value,text:area.value}))msg.textContent='Draft saved on this device.'};
     holder.querySelector('.primaryTrail').onclick=()=>{
       if(!area.value.trim()){msg.textContent='Write a thought first.';return}
-      const entry={date:today(),timestamp:new Date().toISOString(),title:input.value.trim()||placeholder,text:area.value.trim()};
+      const entry={id:crypto.randomUUID(),date:today(),timestamp:new Date().toISOString(),title:input.value.trim()||placeholder,text:area.value.trim()};
       if(write('trailNotes',[entry,...read('trailNotes')])){
         localStorage.removeItem('grizzlyjohn:'+k);input.value=area.value='';selected=today();msg.textContent='Saved to My Days.';alongside();
       }
@@ -121,6 +121,18 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(id==='today')refresh();
   });
   $('#trailRail button').classList.add('here');
+  window.addEventListener('gj-drive-applied',()=>{
+    for(const id of ['journal','toolbox']){
+      const draft=read('trailDraft-'+id,{});
+      $('#'+id+' input').value=draft.title||'';
+      $('#'+id+' textarea').value=draft.text||'';
+      $('#'+id+' [role=status]').textContent='';
+    }
+    refresh();renderDays();alongside();pack();night();
+    window.GrizzlyJohnLanes?.redraw?.();
+    window.GrizzlyJohnHealthUIV3?.render?.();
+    window.GrizzlyJohnMyDays?.refresh?.(today());
+  });
   function hookSleep(){
     const el=$('#sleepTrackerCard');if(!el)return;
     el.insertAdjacentHTML('beforebegin','<div id="sleepAnchor" hidden></div>');
