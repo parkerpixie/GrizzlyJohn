@@ -1,4 +1,4 @@
-const CACHE_NAME = 'grizzlyjohn-v49-onedrive';
+const CACHE_NAME = 'grizzlyjohn-v50-phone-layout';
 const APP_SHELL = [
   "./trail.js", "./trail.css", "./drive-merge.js", "./onedrive.js", "./gj-msal.js", "./gj-client.js",
   './',

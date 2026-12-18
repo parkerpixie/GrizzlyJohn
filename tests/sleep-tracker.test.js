@@ -162,7 +162,8 @@ test('app shell and offline cache include the sleep tracker assets', () => {
   assert.ok(html.indexOf('src="sleep-tracker.js"') > html.indexOf('src="health-v3-ui.js"'));
   assert.ok(worker.includes("'./sleep-tracker.css'"));
   assert.ok(worker.includes("'./sleep-tracker.js'"));
-  assert.match(worker, /grizzlyjohn-v39-sleep-journal-legacy-fix/);
+  const cacheVersion = worker.match(/const CACHE_NAME\s*=\s*['"]grizzlyjohn-v(\d+)-[^'"]+['"]/);
+  assert.ok(cacheVersion && Number(cacheVersion[1]) >= 39, 'Use version 39 or a newer offline cache');
 });
 
 test('V5 journal is not blocked by an unfinished legacy sleep timer', () => {

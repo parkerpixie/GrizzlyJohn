@@ -141,3 +141,12 @@ body .bottom-nav,.app-shell #settingsButton,#trailShort{display:none!important}
  #sync:not(:has(#joinLink[hidden])) .trailPair>article:first-child{display:flex;flex-direction:column}
  #sync #joinTrail{background:#23513c;color:white}
 }
+
+/* On phones, the original dashboard cards remain in their original places. */
+#trailWeek{display:none}
+@media(max-width:949px){
+ #trailColumns,#trailStarHint{display:none}
+ #trailWeek{display:block;margin:14px 0 20px}
+ #trailWeek>summary{cursor:pointer;padding:12px 14px;border:1px solid #a3b4a7;border-radius:12px;background:#fffcf3;color:#214537;font-weight:700;min-height:44px}
+ #trailWeek[open]>summary{margin-bottom:9px}
+}

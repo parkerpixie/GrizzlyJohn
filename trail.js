@@ -18,20 +18,57 @@ document.addEventListener('DOMContentLoaded',()=>{
   document.body.insertAdjacentHTML('beforeend','<dialog id="trailGuide"><h2>Park Grizz on your laptop</h2><p>Open grizzlyjohn.netlify.app in your usual Microsoft Edge profile. Press <b>Ctrl + D</b>, then choose <b>Done</b> to keep a favorite.</p><p>For an app icon, open the Edge menu (…) and look for <b>Apps → Install this site as an app</b>. Apps may be under More tools. Select Install, then Pin to taskbar if offered.</p><p>Use the same Edge profile every time. Open OneDrive in GrizzlyJohn to link your phone once.</p><button class="trailBtn">Got it</button></dialog>');
   $('#trailInstall').onclick=()=>$('#trailGuide').showModal();$('#trailGuide button').onclick=()=>$('#trailGuide').close();
   
-  $('.home-hero-v2').insertAdjacentHTML('afterend','<div id="trailCharts"></div><div id="trailShort">'+nav.slice(1,5).map(([id,l])=>link(id,l)).join('')+'</div><div id="trailColumns"><div id="trailLeft"></div><div id="trailRight"></div></div>');
-  $('#trailLeft').append($('.gold-stars-card'),$('.gratitude-card'),$('.daily-meetings'));
-  $('#trailRight').append($('#weatherCard'),$('.keep-close-section'),$('.today-so-far'));
-  $('#goldStarChecklist').before(Object.assign(document.createElement('p'),{textContent:'Check a box to give yourself a star.'}));
+  // Keep the original phone dashboard order. Move existing nodes only for the wide layout.
+  const wide=window.matchMedia('(min-width:950px)');
+  const hero=$('.home-hero-v2'), home=$('#today'), greeting=$('#dynamicGreetingSub');
+  const weeklyLabel='Your last 7 days, including today.';
+  let mobileGreeting=greeting.textContent;
+  hero.insertAdjacentHTML('afterend','<div id="trailColumns"><div id="trailLeft"></div><div id="trailRight"></div></div>');
+  const columns=$('#trailColumns'), left=$('#trailLeft'), right=$('#trailRight');
+  const movable=['.gold-stars-card','.gratitude-card','.daily-meetings','#weatherCard','.keep-close-section','.today-so-far'].map(selector=>{
+    const node=$(selector), anchor=document.createComment('Original mobile card position');
+    node.before(anchor);return {node,anchor};
+  });
+  home.append(Object.assign(document.createElement('div'),{id:'trailShort',innerHTML:nav.slice(1,5).map(([id,l])=>link(id,l)).join('')}));
+  home.insertAdjacentHTML('beforeend','<details id="trailWeek"><summary>Weekly progress</summary><div id="trailCharts"></div></details>');
+  const week=$('#trailWeek'), charts=$('#trailCharts');
+  const starHint=Object.assign(document.createElement('p'),{id:'trailStarHint',textContent:'Check a box to give yourself a star.'});
+  $('#goldStarChecklist').before(starHint);
   $('#jumpLane').onclick=()=>window.GrizzlyJohnLanes?.openLaneChooser();
   $('#jumpStars').onclick=()=>{
     $('#trailRail [data-nav=today]').click();
     setTimeout(()=>$('.gold-stars-card').scrollIntoView({block:'start'}),320);
   };
   function placeLane(){
-    const lane=$('#todayLaneCard');
-    if(lane&&lane.parentNode!==$('#trailRight'))$('#trailRight').prepend(lane);
+    const lane=$('#todayLaneCard'),weather=$('#weatherCard');
+    if(!lane)return;
+    if(wide.matches){if(lane.parentNode!==right)right.prepend(lane)}
+    else if(lane.previousElementSibling!==weather)weather.after(lane);
   }
-  placeLane();window.addEventListener('load',placeLane);
+  function layout(){
+    if(wide.matches){
+      if(greeting.textContent!==weeklyLabel)mobileGreeting=greeting.textContent;
+      greeting.textContent=weeklyLabel;
+      hero.after(charts);
+      charts.after(columns);
+      left.append(...movable.slice(0,3).map(x=>x.node));
+      right.append(...movable.slice(3).map(x=>x.node));
+    }else{
+      if(greeting.textContent===weeklyLabel)greeting.textContent=mobileGreeting;
+      for(const {node,anchor} of movable)anchor.after(node);
+      week.append(charts);
+      week.open=false;
+    }
+    placeLane();
+    const daypack=$('#roam .trailPack');
+    if(daypack){
+      if(wide.matches)$('#roam').prepend(daypack);
+      else $('#roam').append(daypack);
+    }
+  }
+  layout();
+  wide.addEventListener('change',layout);
+  window.addEventListener('load',placeLane);
   function chart(){
     $('#jumpStars').textContent='★ '+all('#goldStarChecklist input:checked').length+' / '+all('#goldStarChecklist input').length+' stars';
     const days=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()+i-6);return key(d)});
@@ -43,7 +80,7 @@ document.addEventListener('DOMContentLoaded',()=>{
       return '<button class="trailGraph" style="--series:'+color+'" data-nav="'+id+'"><strong>'+label+'<span>'+summary+'</span></strong><div>'+values.map((v,i)=>'<div title="'+days[i]+'"><b>'+(v==null?'–':Number(v.toFixed(1)))+'</b><i style="--fraction:'+((v||0)/max)+'"></i>'+date(days[i]).toLocaleDateString('en-US',{weekday:'short'})+'</div>').join('')+'</div></button>';
     };
     $('#trailCharts').innerHTML=series('Gold Stars',days.map(d=>stars.find(s=>s.date===d)?.completedStarIds?.length||0),'','days','#ce8a21')+series('Sleep • hours',days.map(d=>sleep.find(s=>s.date===d)?.hours??null),'h','night','#39766a')+series('Lane check-ins',days.map(d=>lanes.filter(l=>l.date===d).length),'','days','#b05435');
-    $('#dynamicGreetingSub').textContent='Your last 7 days, including today.';
+    if(wide.matches){if(greeting.textContent!==weeklyLabel)mobileGreeting=greeting.textContent;greeting.textContent=weeklyLabel}
   }
   function refresh(){try{chart()}catch{$('#trailCharts').textContent='Some history could not be read. Your saved entries are unchanged.'}}
   refresh();new MutationObserver(refresh).observe($('#goldStarChecklist'),{childList:true});
@@ -102,6 +139,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     $('#nightStory').innerHTML=art(5)+'<h2>Last recorded night</h2>'+(item?'<p>'+esc(item.date)+' · '+fmt(Math.round(item.hours*60))+' asleep</p><strong>'+esc(item.subjectiveLabel||item.quality)+'</strong>'+(item.stretches||[]).map((s,i,a)=>(i?'<p>Awake · '+Math.round((Date.parse(s.startedAt)-Date.parse(a[i-1].endedAt))/60000)+' min</p>':'')+'<p class="trailRecord">'+clock(s.startedAt)+' – '+clock(s.endedAt)+(s.note?' · '+esc(s.note):'')+'</p>').join(''):'<p>Finish a night to see your sleep stretches and time awake here.</p>');
   }
   $('#roam').insertAdjacentHTML('afterbegin','<article class="card trailPack"><div><p class="eyebrow">ROAMING WITH BLUE</p><h2>My desert daypack</h2><div id="packItems"></div><strong id="packTotal"></strong></div><div>'+art(2)+'<h2>A day out with Blue</h2><p>Saguaro National Park · Arizona</p><a href="https://www.nps.gov/sagu/planyourvisit/pets.htm" target="_blank" rel="noopener">Check the park’s pet rules</a></div></article>');
+  if(!wide.matches)$('#roam').append($('#roam .trailPack'));
   function pack(){
     const items=['Water bottles','Trail map','Binoculars','Blue’s travel bowl'],data=read('trailPack',{});
     $('#packItems').innerHTML=items.map((s,i)=>'<label><input type="checkbox" data-pack="'+i+'" '+(data[i]?'checked':'')+'> '+s+'</label>').join('');
