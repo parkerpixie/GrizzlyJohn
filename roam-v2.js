@@ -53,7 +53,7 @@
       </section>`;
     intro.insertAdjacentElement('afterend', hub);
     // Retain the old emoji when a site logo is unavailable, including offline.
-    $('.roam-resource-logo', hub).forEach(image => {
+    $$('.roam-resource-logo', hub).forEach(image => {
       image.addEventListener('error', () => {
         image.hidden = true;
         const fallback = image.nextElementSibling;
