@@ -16,7 +16,7 @@ cp node_modules/@azure/msal-browser/lib/msal-browser.min.js gj-msal.js
 python3 - <<'PY'
 import os, json, re
 from pathlib import Path
-cid = os.getenv('GRIZZLY_ONEDRIVE_CLIENT_ID','').strip()
+cid = os.getenv('GRIZZLY_ONEDRIVE_CLIENT_ID','421c258b-1e14-44fd-8ea8-7a1e3e7526fe').strip()
 if cid and not re.fullmatch(r'[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}',cid):
     raise ValueError('Expected a public Microsoft application ID')
 Path('gj-client.js').write_text('window.GJ_CLIENT='+json.dumps(cid)+';')
