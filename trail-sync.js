@@ -77,7 +77,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  };
  const link=(code,base,version)=>{save({code,base,version,at:new Date().toISOString()});$('joinCode').value='';reset()};
  function guard(){
-   if(store.getItem(prefix+'v5:sleep:manualDraft')||store.getItem(prefix+'v3:health:activeSleep'))throw Error('Finish your active sleep entry before syncing.');
+   if(store.getItem(prefix+'v5:sleep:manualDraft'))throw Error('Finish your active sleep entry before syncing.');
  }
  async function sync(mode,file){
    guard();
@@ -85,16 +85,18 @@ document.addEventListener('DOMContentLoaded',()=>{
    const code=mode==='start'?random(16):checkCode();
    if(mode==='start'){
      if(s.code||!confirm('Create a private trail with this device’s saved entries, including health data and journal drafts?'))return;
-     const box=await seal(code,snapshot());
+     const data=snapshot(),base=await hash(normalize(data)),box=await seal(code,data);
      const r=await api(code,{box,version:null});
-     link(code,local,r.version);reveal();status('Phone or first device ready. Write down all eight groups below.');return;
+     link(code,base,r.version);reveal();status('Phone or first device ready. Write down all eight groups below.');return;
    }
    const r=file?{box:file}:await api(code);
    const cloud=await openBox(code,r.box),remote=await hash(normalize(cloud.data));
+   if(normalize(snapshot())!==before||state().code!==s.code)throw Error('This device changed. Check again.');
    if(!file&&remote===local){
      link(code,local,r.version);status('Up to date. Both copies match.');return;
    }
    if(!file&&s.code&&s.base===remote){
+     if(before==='{}')throw Error('This device looks empty. Nothing was sent. Check your history first.');
      const data=snapshot(),base=await hash(normalize(data));
      const result=await api(code,{box:await seal(code,data),version:r.version});
      link(code,base,result.version);status('Sent and verified. Now tap Sync now on the other device.');return;
@@ -154,6 +156,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    try{if(f.size>8000000)throw Error('File too large.');await sync('file',await f.text())}catch(err){status('Could not open file. '+err.message)}finally{busy=false}
  };
  $('oldBackup').onclick=()=>$('settingsButton').click();
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&$('trailCode').textContent)reveal()});
  document.addEventListener('click',e=>{if(e.target.closest('[data-nav]')&&!busy){reset();$('joinCode').value=''}});
  reset();
  if(sessionStorage.trailReceived){const p=document.createElement('p');p.id='trailReceipt';p.textContent=sessionStorage.trailReceived;$('trailCharts').before(p);sessionStorage.removeItem('trailReceived')}

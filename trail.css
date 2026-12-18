@@ -116,3 +116,28 @@ body .bottom-nav,.app-shell #settingsButton,#trailShort{display:none!important}
 #syncStatus{scroll-margin-top:95px}
 #sync #applyTrail{background:#854221}
 @media(max-width:949px){#trailLeft .gold-star-item:after{max-width:88px}}
+#trailRight .lane-mini-choice{width:100%;min-width:0}
+#trailRight .lane-home-strip{grid-auto-flow:row;grid-template-columns:repeat(5,minmax(0,1fr))}
+#jumpStars{background:#ffdda0;border-color:#d79f44}
+.gold-stars-card,#dbtToolbox{scroll-margin-top:100px}
+#trailRail #trailText{border-top:1px solid #789783}
+@media(max-width:1140px){.app-shell .topbar:before{display:none}}
+@media(max-width:949px){
+ #trailActions{display:contents}
+ #trailActions button#jumpLane,#trailActions button#jumpStars{display:none}
+ #trailRight .lane-home-strip{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #trailRight .lane-mini-image{width:100%;max-height:96px;object-fit:contain}
+ #trailLeft .gold-star-item{grid-template-columns:auto minmax(0,1fr) auto}
+ #trailLeft .gold-star-item:after{max-width:83px}
+ #trailColumns{display:flex;flex-direction:column}
+ #trailLeft,#trailRight{display:contents}
+ #trailColumns #todayLaneCard{order:-2}
+ #trailColumns .gold-stars-card{order:-1}
+}
+.trailGraph i{height:calc(53px * var(--fraction))}
+@media(max-width:949px){.trailGraph i{height:calc(32px * var(--fraction));transform:none;margin:2px 0 3px}}
+@media(min-width:950px){
+ #sync #joinLink{margin-top:22px;border-top:1px solid #e1d6ba;padding-top:15px}
+ #sync:not(:has(#joinLink[hidden])) .trailPair>article:first-child{display:flex;flex-direction:column}
+ #sync #joinTrail{background:#23513c;color:white}
+}

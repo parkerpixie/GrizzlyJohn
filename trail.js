@@ -10,26 +10,37 @@ document.addEventListener('DOMContentLoaded',()=>{
   const art=(n,alt='Grizz and Blue')=>'<img class="trailArt" src="graphics/GrizzlyJohn%20Blue%200'+n+'.png" alt="'+alt+'">';
   const panel=(id,title,markup)=>$('main').insertAdjacentHTML('beforeend','<section class="screen trailScreen" id="'+id+'" data-screen><p class="eyebrow">GRIZZLYJOHN &nbsp; / &nbsp; FIELD GUIDE</p><h1>'+title+'</h1>'+markup+'</section>');
   $('.app-shell').insertAdjacentHTML('afterbegin','<aside id="trailRail"><div><img src="GrizzlyJohn%20App%20Icon.png" alt="">GrizzlyJohn</div>'+nav.map(([id,s])=>link(id,s)).join('')+'<button class="trailBtn" id="trailSettings">Settings</button><button class="trailBtn" id="trailText">A+ Larger text</button></aside>');
-  $('.topbar').insertAdjacentHTML('beforeend','<div id="trailActions">'+link('sync','Sync & backup')+'<button id="trailInstall" class="trailBtn">Laptop setup</button></div>');
+  $('.topbar').insertAdjacentHTML('beforeend','<div id="trailActions"><button class="trailBtn" id="jumpStars">Gold Stars</button><button class="trailBtn" id="jumpLane">Choose lane</button>'+link('sync','Sync & backup')+'<button id="trailInstall" class="trailBtn">Laptop setup</button></div>');
   $('#trailSettings').onclick=()=>$('#settingsButton').click();
   function scale(on){document.documentElement.classList.toggle('trailBig',on);$('#trailText').textContent=on?'A− Standard text':'A+ Larger text'}
   scale(localStorage.trailLarge==='yes');
   $('#trailText').onclick=()=>{localStorage.trailLarge=localStorage.trailLarge==='yes'?'no':'yes';scale(localStorage.trailLarge==='yes')};
   document.body.insertAdjacentHTML('beforeend','<dialog id="trailGuide"><h2>Park Grizz on your laptop</h2><p>Open grizzlyjohn.netlify.app in your usual Microsoft Edge profile. Press <b>Ctrl + D</b>, then choose <b>Done</b> to keep a favorite.</p><p>For an app icon, open the Edge menu (…) and look for <b>Apps → Install this site as an app</b>. Apps may be under More tools. Select Install, then Pin to taskbar if offered.</p><p>Use the same Edge profile every time. Your phone data comes over separately through Sync &amp; backup.</p><button class="trailBtn">Got it</button></dialog>');
   $('#trailInstall').onclick=()=>$('#trailGuide').showModal();$('#trailGuide button').onclick=()=>$('#trailGuide').close();
-  const home=$('#today');
+  
   $('.home-hero-v2').insertAdjacentHTML('afterend','<div id="trailCharts"></div><div id="trailShort">'+nav.slice(1,5).map(([id,l])=>link(id,l)).join('')+'</div><div id="trailColumns"><div id="trailLeft"></div><div id="trailRight"></div></div>');
   $('#trailLeft').append($('.gold-stars-card'),$('.gratitude-card'),$('.daily-meetings'));
   $('#trailRight').append($('#weatherCard'),$('.keep-close-section'),$('.today-so-far'));
   $('#goldStarChecklist').before(Object.assign(document.createElement('p'),{textContent:'Check a box to give yourself a star.'}));
+  $('#jumpLane').onclick=()=>window.GrizzlyJohnLanes?.openLaneChooser();
+  $('#jumpStars').onclick=()=>{
+    $('#trailRail [data-nav=today]').click();
+    setTimeout(()=>$('.gold-stars-card').scrollIntoView({block:'start'}),320);
+  };
+  function placeLane(){
+    const lane=$('#todayLaneCard');
+    if(lane&&lane.parentNode!==$('#trailRight'))$('#trailRight').prepend(lane);
+  }
+  placeLane();window.addEventListener('load',placeLane);
   function chart(){
+    $('#jumpStars').textContent='★ '+all('#goldStarChecklist input:checked').length+' / '+all('#goldStarChecklist input').length+' stars';
     const days=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()+i-6);return key(d)});
     const stars=read('v2:goldStarDays'),sleep=read('v3:health:sleepEntries'),lanes=read('laneCheckIns');
     const series=(label,values,unit,id,color)=>{
       const max=Math.max(1,...values),total=values.reduce((a,v)=>a+(v||0),0);
       const count=values.filter(v=>v!=null).length;
       const summary=unit==='h'?(count?(total/count).toFixed(1)+' h avg':'No nights'):total+' total';
-      return '<button class="trailGraph" style="--series:'+color+'" data-nav="'+id+'"><strong>'+label+'<span>'+summary+'</span></strong><div>'+values.map((v,i)=>'<div title="'+days[i]+'"><b>'+(v==null?'–':Number(v.toFixed(1)))+'</b><i style="height:'+Math.round(53*(v||0)/max)+'px"></i>'+date(days[i]).toLocaleDateString('en-US',{weekday:'short'})+'</div>').join('')+'</div></button>';
+      return '<button class="trailGraph" style="--series:'+color+'" data-nav="'+id+'"><strong>'+label+'<span>'+summary+'</span></strong><div>'+values.map((v,i)=>'<div title="'+days[i]+'"><b>'+(v==null?'–':Number(v.toFixed(1)))+'</b><i style="--fraction:'+((v||0)/max)+'"></i>'+date(days[i]).toLocaleDateString('en-US',{weekday:'short'})+'</div>').join('')+'</div></button>';
     };
     $('#trailCharts').innerHTML=series('Gold Stars',days.map(d=>stars.find(s=>s.date===d)?.completedStarIds?.length||0),'','days','#ce8a21')+series('Sleep • hours',days.map(d=>sleep.find(s=>s.date===d)?.hours??null),'h','night','#39766a')+series('Lane check-ins',days.map(d=>lanes.filter(l=>l.date===d).length),'','days','#b05435');
     $('#dynamicGreetingSub').textContent='Your last 7 days, including today.';
@@ -46,7 +57,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     const time=e=>e.timestamp?new Date(e.timestamp).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+' · ':'';
     for(const x of read('laneCheckIns'))add(x.date,time(x)+({'express-weaving':'Express / Weaving','nascar-15mph':'NASCAR 15–20','third-cruise':'3rd / Cruise','rv-tow-mode':'RV Tow Mode','wisconsin-nice':'Wisconsin Nice'}[x.laneId]||x.laneId)+(x.note?' · '+x.note:''));
     for(const x of read('v2:gratitudeEntries'))add(x.date,time(x)+'Gratitude · '+x.text);
-    for(const x of read('v2:feelingCheckIns'))add(x.date,time(x)+'Feelings · '+(x.feelings||[]).join(', '));
+    for(const x of read('v2:feelingCheckIns'))add(x.date,time(x)+'Feelings · '+(x.feelings||[]).map(f=>f.word||f).join(', '));
     for(const x of read('v3:health:sleepEntries'))add(x.date,'Sleep · '+Math.round(x.hours*10)/10+' h · '+(x.subjectiveLabel||x.quality));
     for(const x of read('trailNotes'))add(x.date,time(x)+x.title+' · '+x.text);
     const defs=read('v2:goldStarDefinitions'),stars={};
@@ -76,8 +87,13 @@ document.addEventListener('DOMContentLoaded',()=>{
   }
   function alongside(){$('#trailAlong').innerHTML=art(3)+'<h2>Alongside this entry</h2>'+read('laneCheckIns').filter(x=>x.date===today()).map(x=>'<p class="trailRecord">'+esc(new Date(x.timestamp).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+' · '+x.laneId.replaceAll('-',' ')+' '+(x.note||''))+'</p>').join('')+link('days','See the day')}
   editor('journal','Journal','A walk with Blue','<article class="card" id="trailAlong"></article>');
-  editor('toolbox','My recovery toolbox','RAIN reflection','<article class="card"><h2>RAIN</h2><p>Recognize · Allow · Investigate · Nurture</p><img id="rainSmall" src="RAIN%20Skill.png" alt="RAIN skill"><button class="trailBtn" id="rainExpand">Enlarge artwork</button> <button class="trailBtn" data-open-recovery-toolbox>All recovery tools</button> '+link('wisdom','Wisdom & breathing')+'</article>');
+  editor('toolbox','My recovery toolbox','RAIN reflection','<article class="card"><h2>RAIN</h2><p>Recognize · Allow · Investigate · Nurture</p><img id="rainSmall" src="RAIN%20Skill.png" alt="RAIN skill"><button class="trailBtn" id="rainExpand">Enlarge artwork</button> <button class="trailBtn" id="trailAllTools">All recovery tools</button> '+link('wisdom','Wisdom & breathing')+'</article>');
   document.body.insertAdjacentHTML('beforeend','<dialog id="rainLarge"><button class="trailBtn">Close artwork</button><img src="RAIN%20Skill.png" alt="RAIN skill"></dialog>');
+  $('#trailAllTools').onclick=()=>{
+    $('#trailRail [data-nav=wisdom]').click();
+    $('#dbtToolbox').hidden=false;
+    setTimeout(()=>$('#dbtToolbox').scrollIntoView({block:'start'}),380);
+  };
   $('#rainExpand').onclick=()=>$('#rainLarge').showModal();$('#rainLarge button').onclick=()=>$('#rainLarge').close();
   panel('night','How did you sleep?','<div class="trailPair"><div id="trailSleep"></div><div><article class="card" id="nightStory"></article>'+link('health','Open Health')+'</div></div>');
   function night(){
