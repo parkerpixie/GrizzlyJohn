@@ -1,5 +1,7 @@
-const CACHE_NAME = 'grizzlyjohn-v50-phone-layout';
+const CACHE_NAME = 'grizzlyjohn-v51-winter';
+const FILM = './graphics/one-more-throw-2026.mp4';
 const APP_SHELL = [
+  './winter.js',
   "./trail.js", "./trail.css", "./drive-merge.js", "./onedrive.js", "./gj-msal.js", "./gj-client.js",
   './',
   './index.html',
@@ -108,7 +110,13 @@ const APP_SHELL = [
 
 self.addEventListener('install', event => {
   self.skipWaiting();
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
+  event.waitUntil(caches.open(CACHE_NAME).then(async cache => {
+    await cache.addAll(APP_SHELL);
+    // A failed optional download must never prevent the app from updating.
+    if (new Date() < new Date(2026, 11, 26)) {
+      await cache.add(FILM).catch(() => {});
+    }
+  }));
 });
 
 self.addEventListener('activate', event => {
@@ -125,6 +133,12 @@ self.addEventListener('fetch', event => {
   if (url.origin !== self.location.origin || event.request.headers.has("Authorization") || url.searchParams.has("code")) return;
   // Never cache encrypted backup responses or any Netlify function request.
   if (url.pathname.startsWith('/.netlify/functions/') || url.pathname === '/developer.html') return;
+  if (url.href === new URL(FILM, self.location.href).href) {
+    if (!event.request.headers.has('Range')) {
+      event.respondWith(caches.match(event.request).then(copy => copy || fetch(event.request)));
+    }
+    return;
+  }
   const isCodeAsset = /\.(?:css|js)$/i.test(url.pathname);
   const networkRequest = isCodeAsset
     ? new Request(event.request, { cache: 'reload' })
