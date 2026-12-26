@@ -14,6 +14,24 @@
 
   let deferredPrompt = null;
 
+  // A laptop window can be much narrower than its physical display (Windows scaling/zoom).
+  // Do not classify phones as laptops just because they have an attached keyboard.
+  const ua = navigator.userAgent || '';
+  const platform = navigator.userAgentData?.platform || navigator.platform || '';
+  const mobile = /iPhone|iPad|iPod|Android|Mobile/i.test(ua) ||
+    (/Mac/i.test(platform) && navigator.maxTouchPoints > 1);
+  const desktopDevice = !mobile && /Win|Mac|Linux|X11|Chrome OS|CrOS/i.test(platform + ' ' + ua);
+  const wide = window.matchMedia('(min-width:950px)');
+  const compact = window.matchMedia('(min-width:640px)');
+  window.GrizzlyJohnDesktopLayout = {
+    desktopDevice,
+    matches: () => wide.matches || (desktopDevice && compact.matches),
+    onChange: (listener) => {
+      wide.addEventListener('change', listener);
+      compact.addEventListener('change', listener);
+    }
+  };
+
   const isStandalone = () =>
     window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 
@@ -93,9 +111,7 @@
     return;
   }
 
-  if (!window.matchMedia("(min-width: 950px)").matches) showGate();
-
-  const ua = navigator.userAgent || '';
+  if (!desktopDevice && !wide.matches) showGate();
   const likelyIOS = /iPhone|iPad|iPod/i.test(ua);
   const likelyAndroid = /Android/i.test(ua);
   if (likelyIOS) choose('iphone');
