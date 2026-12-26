@@ -17,18 +17,21 @@ document.addEventListener('DOMContentLoaded',async()=>{
    let s='';for(let i=0;i<cipher.length;i+=8192)s+=String.fromCharCode(...cipher.subarray(i,i+8192));
    return iv+'.'+btoa(s);
  }
- async function decrypt(text,code){
+ async function decryptJson(text,code){
    try{
      const [iv,encoded]=text.split('.');
-     const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:toBytes(iv)},await key(code),Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)));
-     return M.verify(JSON.parse(new TextDecoder().decode(plain)));
+     const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:toBytes(iv),tagLength:128},await key(code),Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)));
+     return JSON.parse(new TextDecoder().decode(plain));
    }catch{throw Error('unlock')}
  }
+ async function decrypt(text,code){try{return M.verify(await decryptJson(text,code))}catch{throw Error('unlock')}}
  const panel=document.createElement('section');panel.id='sync';panel.className='screen trailScreen';panel.setAttribute('data-screen','');
  panel.innerHTML='<p class="eyebrow">GRIZZLYJOHN / '+(preview?'PRACTICE ONLY • USE SAMPLE ENTRIES':'YOUR DEVICES')+'</p><h1>OneDrive</h1><div class="trailPair"><article class="card"><h2 id="odTitle">Bring your trail along</h2><p id="odState" role="status"></p><p id="odAccount"></p><button class="trailBtn primaryTrail" id="odLogin" disabled>Connect personal OneDrive</button><div id="odSetup" hidden><label>Private pairing code<input type="password" autocomplete="off" spellcheck="false" id="odInput" placeholder="8 groups of 4 characters"></label><button class="trailBtn primaryTrail" id="odJoin">Link this device</button></div><button hidden class="trailBtn primaryTrail" id="odCreate">Start with this device</button><div id="odLinked" hidden><p id="odLast"></p><button class="trailBtn" id="odShow">Show pairing code</button><p id="trailCode"></p><button class="trailBtn" id="odPause">Pause on this device</button></div><div id="odReview" hidden><h3>Two versions of the same entry</h3><p id="odField"></p><pre id="odLocal"></pre><button class="trailBtn" id="odKeep">Keep this device’s version</button><pre id="odOther"></pre><button class="trailBtn" id="odTake">Keep the other version</button></div></article><article class="card"><img class="trailArt" src="graphics/GrizzlyJohn%20Blue%2003.png" alt="Grizz and Blue"><h2>One trail, two screens</h2><p>Begin on the phone with your history. Sign in to your personal Microsoft account. Only the GrizzlyJohn app folder is requested.</p><p>On the laptop, use the same account and enter the pairing code once. Keep this code private and save it somewhere safe.</p><p>While open, GrizzlyJohn sends encrypted updates directly to OneDrive, including health records, journal drafts and recovery entries. Finish your sleep log before switching. Wait for “Up to date” before closing.</p><p>Old Netlify copies stay where they are. This version does not send new records there.</p></article></div>';
  document.querySelector('main').append(panel);
  const style=document.createElement('style');style.textContent='#sync [hidden]{display:none!important}#odState,#odLocal,#odOther{background:#e3eee0;border-radius:12px;padding:14px;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}#odState{font-weight:bold}#trailActions [data-nav=sync]{font-size:.88rem;max-width:135px}#trailActions [data-ok=yes]{background:#ddedcf}#sync .trailBtn{margin:5px 4px 5px 0}';document.head.append(style);
- let link=load(),auth,account,folder,busy=false,timer,backoff=0,blocked=false,dirtyAt=0,review=null,setup=false;
+ let link=load(),auth,account,folder,busy=false,timer,backoff=0,blocked=false,dirtyAt=0,review=null,setup=false,photoFiles=[];
+ const photos=window.GJReflectionPhotos;
+ if(link)photos?.setStatus(link.paused?'Photo sync is paused. Photos stay on this device.':'Looking for reflection photos in your personal OneDrive…');
  const status=(label,detail)=>{display.textContent=label;display.dataset.ok=label==='Up to date'?'yes':'no';$('odState').textContent=detail;display.title=detail};
  const hideCode=()=>{$('trailCode').textContent='';$('odShow').textContent='Show pairing code'};
  const reveal=()=>{if($('trailCode').textContent)return hideCode();$('trailCode').textContent=link.code.match(/.{4}/g).join(' ');$('odShow').textContent='Hide pairing code'};
@@ -42,7 +45,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
    $('odLogin').textContent=link?'Sign in again':'Connect personal OneDrive';
  }
  $('odShow').onclick=reveal;
- $('odPause').onclick=()=>{if(busy||!link)return;link.paused=!link.paused;localStorage.setItem(linkKey,json(link));hideCode();render();if(link.paused)status('Paused','Changes stay on this device until you resume.');else schedule(0)};
+ $('odPause').onclick=()=>{if(busy||!link)return;link.paused=!link.paused;localStorage.setItem(linkKey,json(link));hideCode();render();if(link.paused){photos?.setStatus('Photo sync is paused. Photos stay on this device.');status('Paused','Changes stay on this device until you resume.')}else schedule(0)};
  document.addEventListener('click',e=>{if(e.target.closest('[data-nav]'))hideCode()});
  if(!window.GJ_CLIENT||!window.msal){
    status('OneDrive',preview?'Practice preview. Microsoft sign-in is waiting for app registration. No records are being uploaded.':'Sign-in is unavailable. Your entries stay on this device.');return;
@@ -69,12 +72,11 @@ document.addEventListener('DOMContentLoaded',async()=>{
    if(!folder)throw Error('invalid');
    let path='items/'+encodeURIComponent(folder)+'/children?$select=id,name,eTag,size',files=[];
    do{const page=await api(path);files.push(...page.value);path=page['@odata.nextLink']}while(path);
+   photoFiles=files.filter(x=>photos?.remoteId(name,x.name));
    return files.filter(x=>x.name.startsWith(name+'-')&&x.name.endsWith('.gj1'));
  }
  const cache=new Map();
- async function read(file,code){
-   const tag=file.id+':'+file.eTag;
-   if(file.eTag&&cache.has(tag)&&cache.get(tag).code===code)return cache.get(tag).doc;
+ async function downloadText(file){
    const meta=await api('items/'+encodeURIComponent(file.id)+'?select=id,@microsoft.graph.downloadUrl');
    checkpoint('file address');
    const u=new URL(meta['@microsoft.graph.downloadUrl']);
@@ -83,11 +85,31 @@ document.addEventListener('DOMContentLoaded',async()=>{
    const r=await fetch(u,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(25000)});
    responseStatus=r.status;
    if(!r.ok)throw Error('network');
-   const body=await r.text();
+   return r.text();
+ }
+ async function read(file,code){
+   const tag=file.id+':'+file.eTag;
+   if(file.eTag&&cache.has(tag)&&cache.get(tag).code===code)return cache.get(tag).doc;
+   const body=await downloadText(file);
    checkpoint('decrypt');
    const doc=await decrypt(body,code);
    for(const k of cache.keys())if(k.startsWith(file.id+':'))cache.delete(k);
    cache.set(tag,{code,doc});return doc;
+ }
+ // Book-page photos are separately encrypted; they never enter the existing
+ // localStorage ledger or overwrite historical entries. Prior clients ignore .gjphoto.
+ async function exchangeReflectionPhotos(){
+   if(!photos?.store)return {pending:0,count:0,unavailable:true};
+   const connection=link,active=()=>{const current=load();return current?.device===connection.device&&!current.paused&&!blocked&&!review};
+   return photos.sync({prefix:name,files:photoFiles,active,read:async file=>photos.validate(await decryptJson(await downloadText(file),connection.code)),write:async (fileName,record)=>{
+     if(!active())throw Error('retry');
+     const encrypted=await encrypt(record,connection.code);
+     const file=await api('items/'+encodeURIComponent(folder)+':/'+fileName+':/content',{method:'PUT',headers:{'Content-Type':'text/plain'},body:encrypted});
+     if(!file.id||file.name!==fileName)throw Error('network');
+     const verified=photos.validate(await decryptJson(await downloadText(file),connection.code));
+     if(json(verified)!==json(record))throw Error('network');
+     return file;
+   }});
  }
  const filename=l=>name+'-'+l.device+'.gj1';
  async function put(l,text){
@@ -174,7 +196,20 @@ document.addEventListener('DOMContentLoaded',async()=>{
    if(load()?.paused||load()?.device!==link.device)return;
    link.at=Date.now();localStorage.setItem(linkKey,json(link));render();
    if(!same(M.read(),next))return activity();
-   status('Up to date','Automatic updates are on. Your saved entries are in your personal OneDrive.');
+   // Ordinary records have been saved first. A photo error cannot roll them back.
+   try{
+     const result=await exchangeReflectionPhotos();
+     if(result.unavailable){photos?.setStatus('Photo storage is unavailable on this device. Other entries still sync.');status('Up to date','Your saved records are in OneDrive. Photo storage is unavailable on this device.');return}
+     if(result.downloaded)await photos.refresh();
+     if(load()?.paused||load()?.device!==link.device)return;
+     if(result.pending){photos.setStatus('Synchronizing reflection photos… '+result.pending+' remaining. Keep the app open.');status('Saving photos…','Your other records are up to date. Reflection photos are still syncing.');return}
+     photos.setStatus(result.count?`${result.count} ${result.count===1?'photo':'photos'} available on this device and in your personal OneDrive.`:'Reflection photos will sync automatically with your connected devices.');
+     status('Up to date','Automatic updates are on. Your saved entries and reflection photos are in your personal OneDrive.');
+   }catch(error){
+     photos?.setStatus('Photo sync is waiting for OneDrive. Existing photos are kept on this device; the app will retry while open.');
+     if(error.message==='signin'){fail(error);return}
+     status('Photos waiting','Your other records are up to date. Reflection photos are waiting for OneDrive; existing photos are not removed.');
+   }
  }
  async function run(){
    if(!link||blocked||review||link.paused)return;
@@ -184,7 +219,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
    try{
      if(navigator.locks)await navigator.locks.request('grizzly-one-drive',exchange);
      else await exchange();
-   }catch(e){fail(e)}finally{busy=false;if(!document.hidden)schedule(display.textContent==='Saving…'||display.textContent==='Update ready'?1400:15000)}
+   }catch(e){fail(e)}finally{busy=false;if(!document.hidden)schedule(display.textContent==='Saving…'||display.textContent==='Saving photos…'||display.textContent==='Update ready'?1400:15000)}
  }
  async function prepare(){
    if(!account)throw Error('signin');
@@ -227,6 +262,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
    if(next!==observed){observed=next;activity()}
  }
  setInterval(()=>{if(!document.hidden&&link)detect()},1300);
+ window.addEventListener('gj-photo-saved',()=>{if(link&&!blocked&&!link.paused)schedule(200)});
  window.addEventListener('online',()=>{backoff=0;schedule(0)});
  window.addEventListener('focus',()=>schedule(150));
  window.addEventListener('pageshow',()=>schedule(0));

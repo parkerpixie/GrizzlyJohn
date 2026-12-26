@@ -64,6 +64,8 @@
     const editor = $('#podcastEditor');
     if (editor) $('#campfirePodcastHome', section).appendChild(editor);
     $('#campfirePodcastHome', section).appendChild(podcastList);
+    const reflections = $('#johnReflectionsEntry');
+    if (reflections) $('.campfire-listen-links', section).insertAdjacentElement('afterend', reflections);
     $('#campfireListeningLogHome', section).appendChild(listeningLog);
     setupInteractions(section);
     renderLibrary();
