@@ -1,0 +1,46 @@
+<!doctype html><meta charset="utf-8"><title>Laptop extras — isolated QA</title>
+<style>body{font:14px system-ui;margin:10px;background:#eee}button{padding:8px}pre{white-space:pre-wrap;background:white;padding:8px}iframe{display:block;border:1px solid #999}#frame{overflow:auto}</style>
+<h1>Desktop-only improvements: sample-data QA</h1><button id="run" disabled>Run laptop checks</button><button id="toolbox" disabled>Show Toolbox</button><button id="journal" disabled>Show Journal</button><button id="roam" disabled>Show Roam</button><pre id="log"></pre><div id="frame"></div>
+<script>
+const log=s=>document.querySelector('#log').textContent+=s+'\n';
+const allowed=/^(deploy-preview-\d+|[a-f0-9]{24})--grizzlyjohn\.netlify\.app$/.test(location.hostname);
+if(allowed){
+ const f=document.createElement('iframe');f.width=1150;f.height=800;document.querySelector('#frame').append(f);
+ const sleep=ms=>new Promise(r=>setTimeout(r,ms)),q=s=>f.contentDocument.querySelector(s),all=s=>[...f.contentDocument.querySelectorAll(s)],verify=(pass,msg)=>{if(!pass)throw Error(msg)};
+ const wait=async s=>{for(let i=0;i<100;i++){if(q(s))return;await sleep(100)}throw Error('Missing '+s)};
+ const load=()=>new Promise(r=>{f.onload=r;f.src='../?desktop-extras-qa=1'});
+ const goto=async id=>{q('#trailRail [data-nav="'+id+'"]').click();await sleep(220)};
+ const visible=el=>el&&el.getBoundingClientRect().width>0&&el.getBoundingClientRect().height>0;
+ async function run(){
+  document.querySelector('#log').textContent='';await load();await wait('#desktopSkillFeature');await wait('#desktopNearbyPark');
+  const win=f.contentWindow,api=win.GrizzlyJohnStorageV2;const day=api.localDateKey(new Date()),storage=win.localStorage;
+  // Synthetic coordinates never come from John or a real device.
+  storage.setItem('grizzlyjohn:weatherLocation',JSON.stringify({latitude:41.65,longitude:-87.05}));
+  await goto('roam');verify(q('#nearbyParkWebsite').href==='https://www.nps.gov/indu/index.htm','Indiana Dunes URL');verify(visible(q('#desktopNearbyPark'))&&!visible(q('.trailPack .trailMobileOnly')),'desktop park only');
+  storage.setItem('grizzlyjohn:weatherLocation',JSON.stringify({latitude:32.2,longitude:-110.8}));win.dispatchEvent(new win.Event('grizzly-weather-updated'));
+  verify(q('#nearbyParkWebsite').href==='https://www.nps.gov/sagu/index.htm','moving location updates URL');log('PASS: Indiana Dunes → Saguaro official URL based on synthetic location, no location permission required');
+  await goto('toolbox');verify(visible(q('#desktopSkillFeature'))&&!visible(q('.trailMobileToolCard')),'HALT feature replaces RAIN only on desktop');
+  verify(all('.desktopSkillButton').length===18,'18 other available skills: '+all('.desktopSkillButton').length);
+  verify(all('.desktopSkillButton').every(b=>b.querySelector('span').textContent.trim()),'all skill descriptions present');
+  q('#desktopHaltArt').click();await sleep(200);verify(q('[role=dialog][aria-label="HALT"]'),'HALT artwork opens');q('[data-art-back]').click();
+  q('#desktopHaltCheck').click();await wait('#johnHaltDialog[open]');q('#johnHaltForm input[value="Hungry"]').checked=true;q('#johnHaltForm').requestSubmit();await sleep(200);
+  verify(api.guidedSkillSessions.all().sessions.some(r=>r.skill==='HALT'),'HALT session recorded through existing store');
+  const rain=all('.desktopSkillButton').find(x=>x.querySelector('strong').textContent==='RAIN');rain.click();await sleep(160);verify(q('[role=dialog][aria-label="RAIN"]'),'RAIN artwork opens');q('[data-art-back]').click();
+  verify(q('#toolbox input').placeholder==='RAIN reflection','selected skill changes reflection fallback');log('PASS: featured HALT, 18 additional skills with descriptions, HALT and RAIN artwork, existing HALT logging');
+  // Add one harmless sample in separate origin, then open the journal without leaving draft.
+  api.gratitude.add('Synthetic gratitude for journal QA',{date:day});
+  await goto('journal');const area=q('#journal textarea'),input=q('#journal input');input.value='Sample journal title';area.value='An unfinished sample draft';area.dispatchEvent(new win.Event('input',{bubbles:true}));
+  q('#journalDayDetails summary').click();await sleep(160);
+  verify(q('#journalDayDetails').open,'day dropdown opens');verify(q('#journal').classList.contains('is-active'),'remains on journal');verify(area.value==='An unfinished sample draft'&&input.value==='Sample journal title','draft unchanged');
+  verify(q('#journalDayEntries').textContent.includes('HALT')&&q('#journalDayEntries').textContent.includes('Synthetic gratitude'),'dated entries visible');
+  q('#journalDayDetails summary').click();verify(area.value==='An unfinished sample draft','draft after close');
+  log('PASS: expanding and closing See my day keeps journal active and preserves typed title and draft');
+  verify(all('#trailRail [aria-current=page]').length===1,'single active sidebar tab');log('PASS: exactly one highlighted desktop navigation tab');
+  f.width=390;await sleep(250);q('.bottom-nav [data-nav=roam]').click();await sleep(220);verify(visible(q('.trailPack .trailMobileOnly'))&&!visible(q('#desktopNearbyPark')),'original phone packing card');q('.bottom-nav [data-nav=today]').click();await sleep(100);q('#trailShort [data-nav=toolbox]').click();await sleep(220);verify(visible(q('.trailMobileToolCard'))&&!visible(q('#desktopSkillFeature')),'original phone RAIN card');log('PASS: original phone packing and RAIN cards still visible at 390px; desktop extras hidden');
+  f.width=1100;await sleep(250);await goto('journal');if(!q('#journalDayDetails').open)q('#journalDayDetails summary').click();
+  log('PASS: ALL LAPTOP EXTRAS CHECKS');
+ }
+ document.querySelector('#run').disabled=false;document.querySelector('#run').onclick=()=>run().catch(e=>log('FAIL: '+e.message));
+ for(const id of ['toolbox','journal','roam']){const b=document.querySelector('#'+id);b.disabled=false;b.onclick=()=>goto(id)}
+}else log('Disabled outside deploy previews.');
+</script>

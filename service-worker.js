@@ -1,8 +1,8 @@
-const CACHE_NAME = 'grizzlyjohn-v57-desktop-dashboard';
+const CACHE_NAME = 'grizzlyjohn-v58-desktop-roam-toolbox-journal';
 const FILM = './graphics/one-more-throw-2026.mp4';
 const APP_SHELL = [
   './winter.js',
-  "./reflection-photos.js", "./trail.js", "./trail.css", "./drive-merge.js", "./onedrive.js", "./gj-msal.js", "./gj-client.js",
+  "./reflection-photos.js", "./desktop-extras.js", "./trail.js", "./trail.css", "./drive-merge.js", "./onedrive.js", "./gj-msal.js", "./gj-client.js",
   './',
   './index.html',
   './styles.css',
