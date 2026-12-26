@@ -524,3 +524,17 @@ dialog::backdrop { background: rgba(22,30,24,.55); backdrop-filter: blur(4px); }
   .podcast-card { grid-template-columns: 1fr; }
   .podcast-art { width: 52px; height: 52px; border-radius: 15px; }
 }
+
+/* John's editable quest and podcast collections */
+.personal-list-card{margin:14px 0;min-width:0;text-align:left;overflow-wrap:anywhere}
+.personal-list-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:12px}
+.personal-list-heading h2{margin:0}.personal-list-heading>.button{flex:none}
+.personal-list-form[hidden],.personal-list-card details[hidden]{display:none!important}
+.personal-list-form{padding:10px 0 14px;border-bottom:1px solid #dcd8c8;margin-bottom:10px}
+.personal-list-form input,.personal-list-form textarea{width:100%;min-width:0}
+.personal-list-row{padding:12px 0;border-top:1px solid #dcd8c8;display:grid;gap:8px}
+.personal-list-row p{margin:4px 0;color:var(--muted,#556558);font-size:.9rem}
+.personal-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.personal-actions .button,.personal-actions .text-button{min-height:38px;width:auto}
+.personal-list-card details{margin-top:12px}.personal-list-card summary{cursor:pointer;font-weight:700}
+.personal-status{font-size:.9rem;margin:5px 0;color:var(--pine-dark,#254838)}.personal-status:empty{display:none}
