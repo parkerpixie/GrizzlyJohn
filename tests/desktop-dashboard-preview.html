@@ -1,0 +1,40 @@
+<!doctype html><meta charset="utf-8"><title>Desktop dashboard regression / isolated samples</title>
+<style>body{font:14px system-ui;background:#e8e8e8;margin:10px}button{padding:8px}pre{white-space:pre-wrap;background:white;padding:8px;margin:8px 0}iframe{border:1px solid #888;background:white;display:block;max-width:none}#frameHolder{overflow:auto}</style>
+<h1>Desktop QA — synthetic data only</h1><p>This fixture runs only on a Netlify deploy preview, never on the production origin.</p><button id="run" disabled>Run desktop regression</button> <button id="small" disabled>1024px / large text</button> <button id="wide" disabled>1366px / large text</button><pre id="results"></pre><div id="frameHolder"></div>
+<script>
+const log=s=>document.querySelector('#results').textContent+=s+'\n';
+const allowed=/^(deploy-preview-\d+|[a-f0-9]{24})--grizzlyjohn\.netlify\.app$/.test(location.hostname);
+if(allowed){
+const frame=document.createElement('iframe');frame.width=1024;frame.height=760;document.querySelector('#frameHolder').append(frame);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const load=()=>new Promise(r=>{frame.onload=r;frame.src='../?desktop-qa=1'});
+const q=s=>frame.contentDocument.querySelector(s),all=s=>[...frame.contentDocument.querySelectorAll(s)];
+const wait=async s=>{for(let i=0;i<100;i++){if(q(s))return;await sleep(100)}throw Error('Missing '+s)};
+const verify=(ok,msg)=>{if(!ok)throw Error(msg)};
+const size=async w=>{frame.width=w;await sleep(280)};
+const overflow=el=>el.scrollWidth>el.clientWidth+3;
+const run=async()=>{
+ document.querySelector('#results').textContent='';
+ await load();await wait('#trailRail');await wait('#breneReflectionCard');const win=frame.contentWindow,api=win.GrizzlyJohnStorageV2;
+ if(api.goldStars.list().definitions.length===0){for(let i=0;i<34;i++){const result=api.goldStars.add(['Notice the first thought without reacting','Take Blue outside and enjoy the fresh air','Make time for a meeting today','Keep both thoughts to myself'][i%4]+' '+(i+1));verify(result.ok,'seed star')}}else verify(api.goldStars.list().definitions.length===34,'Unexpected data in isolated preview; stop');
+ win.localStorage.trailLarge='yes';await load();await wait('#goldStarChecklist input');await wait('#breneReflectionCard');
+ const original=frame.contentWindow.localStorage.getItem('grizzlyjohn:v2:goldStarDefinitions');
+ const count=all('#goldStarChecklist input').length;verify(count===34,'34 stars expected: '+count);
+ q('#trailExpandStars').click();verify(q('#trailExpandStars').ariaExpanded==='true','expand stars');q('#trailExpandStars').click();
+ for(const w of [1440,1366,1100,1024,820,640]){
+  await size(w);const labels=all('.lane-mini-choice>span'),buttons=all('.reflection-pair .button');
+  const stats={w,desktop:frame.contentDocument.documentElement.classList.contains('trailDesktop'),page:frame.contentDocument.documentElement.scrollWidth,lanes:labels.map(e=>[e.textContent.trim(),e.clientWidth,e.scrollWidth]),readings:buttons.map(e=>[e.textContent.trim(),e.clientWidth,e.clientHeight,e.scrollWidth]),stars:all('#goldStarChecklist input').length,meetingAbove:q('.daily-meetings').getBoundingClientRect().top<q('.gold-stars-card').getBoundingClientRect().top};
+  log(JSON.stringify(stats));verify(stats.desktop&&stats.page<=w+3&&stats.meetingAbove&&stats.stars===34,'desktop layout '+w);verify(q('#today .trailSectionNav').getBoundingClientRect().top<q('#trailColumns').getBoundingClientRect().top,'shortcuts above content '+w);if(w>=1024)verify(frame.contentWindow.getComputedStyle(q('#trailColumns')).gridTemplateColumns.split(' ').length===2,'two-column dashboard '+w);verify(labels.length===5&&!overflow(q('.lane-home-strip'))&&labels.every(e=>!overflow(e)),'lane wrap '+w);verify(buttons.length===2&&buttons.every(el=>el.clientWidth>70&&el.clientHeight<150&&!overflow(el)),'reading wrap '+w);
+ }
+ await size(1280);q('#trailRail [data-nav=quest]').click();await sleep(200);q('#newPersonalQuest').click();q('#personalQuestTitle').value='Synthetic QA quest';q('#personalQuestDescription').value='Sample only';q('#personalQuestForm button[type=submit]').click();await sleep(200);verify(q('#personalQuestList').innerText.includes('Synthetic QA quest'),'add quest');let remove=all('#personalQuestList button').find(b=>/remove|delete/i.test(b.textContent));verify(!!remove,'remove quest control');remove.click();await sleep(150);log('Quest add and remove controls work; removed items preserved: '+!q('#removedQuests').hidden);
+ for(const id of ['roam','listen','wisdom','health','days','night','toolbox','journal','sync']){
+  q('#trailRail [data-nav='+id+']').click();await sleep(180);verify(q('#'+id).classList.contains('is-active'),'navigation '+id);log(id+' page width: '+frame.contentDocument.documentElement.scrollWidth);
+ }
+ verify(frame.contentWindow.localStorage.getItem('grizzlyjohn:v2:goldStarDefinitions')===original,'star definitions changed');
+ q('#trailRail [data-nav=today]').click();await size(1024);frame.contentWindow.scrollTo(0,0);log('PASS: dashboard regression');
+};
+document.querySelector('#run').disabled=false;document.querySelector('#small').disabled=false;document.querySelector('#wide').disabled=false;
+document.querySelector('#run').onclick=()=>run().catch(e=>log('FAIL: '+e.message));
+document.querySelector('#small').onclick=()=>size(1024);document.querySelector('#wide').onclick=()=>size(1366);
+}else log('Disabled outside deploy preview.');
+</script>

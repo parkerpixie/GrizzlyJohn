@@ -27,7 +27,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   
   // Keep the original phone dashboard order. Move existing nodes only for the wide layout.
   const hero=$('.home-hero-v2'), home=$('#today'), greeting=$('#dynamicGreetingSub');
-  const weeklyLabel='Your last 7 days, including today.';
+  const weeklyLabel='Your day at a glance.';
   let mobileGreeting=greeting.textContent;
   hero.insertAdjacentHTML('afterend','<div id="trailColumns"><div id="trailLeft"></div><div id="trailRight"></div></div>');
   const columns=$('#trailColumns'), left=$('#trailLeft'), right=$('#trailRight');
@@ -39,7 +39,14 @@ document.addEventListener('DOMContentLoaded',()=>{
   home.insertAdjacentHTML('beforeend','<details id="trailWeek"><summary>Weekly progress</summary><div id="trailCharts"></div></details>');
   const week=$('#trailWeek'), charts=$('#trailCharts');
   const starHint=Object.assign(document.createElement('p'),{id:'trailStarHint',textContent:'Check a box to give yourself a star.'});
-  $('#goldStarChecklist').before(starHint);
+  const checklist=$('#goldStarChecklist');
+  checklist.before(starHint);
+  checklist.insertAdjacentHTML('afterend','<div id="trailStarControls"><button class="trailBtn" id="trailExpandStars" type="button" aria-expanded="false" aria-controls="goldStarChecklist">Show all stars</button></div>');
+  $('#trailExpandStars').onclick=()=>{
+    const expanded=checklist.classList.toggle('trailStarsExpanded');
+    $('#trailExpandStars').setAttribute('aria-expanded',String(expanded));
+    $('#trailExpandStars').textContent=expanded?'Show compact list':'Show all stars';
+  };
   $('#jumpLane').onclick=()=>window.GrizzlyJohnLanes?.openLaneChooser();
   $('#jumpStars').onclick=()=>{
     $('#trailRail [data-nav=today]').click();
@@ -56,13 +63,18 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(wide.matches()){
       if(greeting.textContent!==weeklyLabel)mobileGreeting=greeting.textContent;
       greeting.textContent=weeklyLabel;
-      hero.after(charts);
-      charts.after(columns);
-      left.append(...movable.slice(0,3).map(x=>x.node));
-      right.append(...movable.slice(3).map(x=>x.node));
+      hero.after(movable[2].node);
+      const shortcuts=home.querySelector('.trailSectionNav');
+      if(shortcuts){movable[2].node.after(shortcuts);shortcuts.after(columns)}
+      else movable[2].node.after(columns);
+      left.append(movable[0].node,movable[1].node);
+      right.append(movable[3].node,movable[4].node,movable[5].node);
+      columns.after(charts);
+      $('#trailRail').insertBefore($('#trailInstall'),$('#trailRail [data-nav=journal]')||null);
     }else{
       if(greeting.textContent===weeklyLabel)greeting.textContent=mobileGreeting;
       for(const {node,anchor} of movable)anchor.after(node);
+      $('#trailActions').append($('#trailInstall'));
       week.append(charts);
       week.open=false;
     }
@@ -75,6 +87,25 @@ document.addEventListener('DOMContentLoaded',()=>{
   }
   layout();
   wide.onChange(layout);
+  // Local navigation for long desktop sections. Existing cards stay mounted, so
+  // current forms, navigation, phone ordering and recorded history are unchanged.
+  const dashboardLinks={
+    today:[['Gold stars','.gold-stars-card'],['Choose lane','#todayLaneCard'],['Weather','#weatherCard'],['Readings','.keep-close-section'],['Weekly progress','#trailCharts'],['Gratitude','.gratitude-card']],
+    quest:[['Pick a quest','#questCategoryPicker'],['My quests','#myQuests'],['Trail badges','#questTrailBadges']],
+    roam:[['Packing list','.trailPack'],['Park passport','#nationalParkPassport'],['Saved places','#johnRoamingList'],['Trailhead tools','#roamV2Hub']],
+    listen:[['Podcasts','#podcastEditor'],['John’s reflections','#johnReflectionsEntry'],['Saved Campfire items','.saved-campfire'],['Add to Campfire','.campfire-add-launch']],
+    wisdom:[['Wisdom shelf','.john-wisdom-shelf'],['Toolbox','#dbtToolbox'],['Wisdom cards','#wisdomGrid']]
+  };
+  Object.entries(dashboardLinks).forEach(([id,items])=>{
+    const screen=$('#'+id);if(!screen)return;
+    const shortcuts=document.createElement('nav');shortcuts.className='trailSectionNav';shortcuts.setAttribute('aria-label','On this page');
+    items.forEach(([label,selector])=>{
+      const button=document.createElement('button');button.className='trailBtn';button.type='button';button.textContent=label;
+      button.addEventListener('click',()=>{const target=screen.querySelector(selector);if(target&&!target.hidden)target.scrollIntoView({block:'start',behavior:'smooth'});});
+      shortcuts.append(button);
+    });
+    if(id==='today')movable[2].node.after(shortcuts);else (screen.querySelector('.screen-intro')||screen.firstElementChild).after(shortcuts);
+  });
   window.addEventListener('load',placeLane);
   function chart(){
     $('#jumpStars').textContent='★ '+all('#goldStarChecklist input:checked').length+' / '+all('#goldStarChecklist input').length+' stars';

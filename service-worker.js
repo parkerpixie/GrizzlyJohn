@@ -1,4 +1,4 @@
-const CACHE_NAME = 'grizzlyjohn-v56-reflection-photos';
+const CACHE_NAME = 'grizzlyjohn-v57-desktop-dashboard';
 const FILM = './graphics/one-more-throw-2026.mp4';
 const APP_SHELL = [
   './winter.js',
