@@ -306,6 +306,12 @@
           <p class="quest-action-status" id="questActionStatus" role="status" aria-live="polite"></p>
         </article>
 
+        <section class="card personal-list-card" id="myQuests" aria-labelledby="myQuestsHeading">
+          <div class="personal-list-heading"><div><p class="eyebrow">MAKE IT YOUR OWN</p><h2 id="myQuestsHeading">My quests</h2></div><button class="button button-primary" type="button" id="newPersonalQuest">+ Add quest</button></div>
+          <form class="stack-form personal-list-form" id="personalQuestForm" hidden><input type="hidden" id="personalQuestId"><label>Quest name<input id="personalQuestTitle" required maxlength="180" placeholder="e.g. Take Blue somewhere new"></label><label>What does it mean to you? (optional)<textarea id="personalQuestDescription" rows="3" maxlength="1000"></textarea></label><div class="personal-actions"><button class="button button-primary" type="submit">Save quest</button><button class="button button-secondary" type="button" id="cancelPersonalQuest">Cancel</button></div></form>
+          <p class="personal-status" id="personalQuestStatus" role="status" aria-live="polite"></p><div id="personalQuestList"></div><details id="removedQuests" hidden><summary>Removed quests</summary><div id="removedQuestList"></div></details>
+        </section>
+
         <section class="quest-trail-badges" id="questTrailBadges" aria-labelledby="questBadgesHeading">
           <div class="roam-v2-heading"><div><p class="eyebrow">TRAIL BADGES</p><h2 id="questBadgesHeading">A growing collection</h2><p>Side Quests count toward Trail Badges. Tap a badge to see what it takes.</p></div><span class="count-pill"><strong id="questCount">0</strong> done</span></div>
           <div class="trail-badge-list" id="trailBadgeList"></div>
@@ -359,6 +365,7 @@
           <h1>Good stuff John might like.</h1>
           <p>Interesting people, excellent rabbit holes, useful thoughts, strange stories, and zero requirement to learn anything productive.</p>
         </div>
+        <section class="card personal-list-card" id="podcastEditor" aria-labelledby="podcastEditorHeading"><div class="personal-list-heading"><div><h2 id="podcastEditorHeading">My podcasts</h2></div><button class="button button-primary" id="newPersonalPodcast" type="button">+ Add podcast</button></div><form class="stack-form personal-list-form" id="personalPodcastForm" hidden><input type="hidden" id="personalPodcastId"><label>Podcast name<input id="personalPodcastTitle" required maxlength="180" placeholder="Name of the show"></label><label>Podcast link<input id="personalPodcastUrl" type="url" inputmode="url" required placeholder="https://..."></label><label>Description (optional)<textarea id="personalPodcastDescription" rows="2" maxlength="1000"></textarea></label><div class="personal-actions"><button class="button button-primary" type="submit">Save podcast</button><button class="button button-secondary" id="cancelPersonalPodcast" type="button">Cancel</button></div></form><p class="personal-status" id="personalPodcastStatus" role="status" aria-live="polite"></p><details id="removedPodcasts" hidden><summary>Removed podcasts</summary><div id="removedPodcastList"></div></details></section>
         <div class="podcast-list" id="podcastList"></div>
         <div class="section-heading">
           <div><p class="eyebrow">LISTENING LOG</p><h2>Stuff that stuck</h2></div>

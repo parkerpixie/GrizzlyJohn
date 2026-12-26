@@ -169,6 +169,7 @@
       if (event.target.closest('[data-nav="quest"]')) window.setTimeout(() => { renderQuestBadgeConnection(); renderTrailBadges(); }, 0);
       if (event.target.closest('[data-nav="roam"]')) window.setTimeout(organizeRoamingRecord, 0);
     });
+    window.addEventListener('gj-drive-applied', () => { renderQuestBadgeConnection(); renderTrailBadges(); });
     document.addEventListener('grizzly-quest-updated', event => {
       renderQuestBadgeConnection();
       renderTrailBadges(event.detail?.count);

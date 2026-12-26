@@ -2,7 +2,7 @@
 document.addEventListener('DOMContentLoaded',()=>{
  const $=id=>document.getElementById(id);
  const store=localStorage, stateKey='gj-link-v1', prefix='grizzlyjohn:';
- const allowed=/^(?:laneCheckIns|checkIns|places|questCount|listeningLog|campfireLibrary|listenShelf|parkBadges|trailNotes|trailDraft-(?:journal|toolbox)|trailPack|v2:(?:checkInsFullHistory|gratitudeEntries|goldStarDefinitions|goldStarDays|dailyBadgeAwards|feelingCheckIns|reflectionCardPulls|campfireItems|sideQuestEvents|guidedSkillSessions)|v3:health:(?:vitals|weightEntries|activityEntries|medicationDays|mealDays|sleepEntries|notes|bodyFeels))$/;
+ const allowed=/^(?:laneCheckIns|checkIns|places|questCount|listeningLog|campfireLibrary|listenShelf|parkBadges|trailNotes|trailDraft-(?:journal|toolbox)|trailPack|v2:(?:checkInsFullHistory|gratitudeEntries|goldStarDefinitions|goldStarDays|dailyBadgeAwards|feelingCheckIns|reflectionCardPulls|campfireItems|sideQuestEvents|personalLists|guidedSkillSessions)|v3:health:(?:vitals|weightEntries|activityEntries|medicationDays|mealDays|sleepEntries|notes|bodyFeels))$/;
  const snapshot=()=>Object.fromEntries(Object.keys(store).filter(k=>k.startsWith(prefix)&&allowed.test(k.slice(prefix.length))).sort().map(k=>[k,store[k]]));
  function normalize(data){
    const out={};

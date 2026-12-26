@@ -27,6 +27,7 @@
     reflectionCardPulls: 'grizzlyjohn:v2:reflectionCardPulls',
     campfireItems: 'grizzlyjohn:v2:campfireItems',
     sideQuestEvents: 'grizzlyjohn:v2:sideQuestEvents',
+    personalLists: 'grizzlyjohn:v2:personalLists',
     guidedSkillSessions: 'grizzlyjohn:v2:guidedSkillSessions',
     settings: 'grizzlyjohn:v2:settings'
   });
@@ -137,6 +138,7 @@
       feelingCheckIns: () => validateJson(V2_KEYS.feelingCheckIns, Array.isArray, value => inspectRecords(value, ['id', 'date', 'timestamp', 'feelings'])),
       reflectionCardPulls: () => validateJson(V2_KEYS.reflectionCardPulls, Array.isArray, value => inspectRecords(value, ['date', 'cardId', 'pulledAt'])),
       campfireItems: () => validateJson(V2_KEYS.campfireItems, Array.isArray, value => inspectRecords(value, ['id', 'kind', 'title'])),
+      personalLists: () => validateJson(V2_KEYS.personalLists, Array.isArray, value => inspectRecords(value, ['id', 'kind', 'title', 'archived', 'createdAt'])),
       sideQuestEvents: () => validateJson(V2_KEYS.sideQuestEvents, Array.isArray, value => inspectRecords(value, ['id', 'date', 'timestamp', 'questId', 'title', 'resultingCount'])),
       guidedSkillSessions: () => validateJson(V2_KEYS.guidedSkillSessions, Array.isArray, value => inspectRecords(value, ['id', 'date', 'timestamp', 'feeling', 'skill', 'responses'])),
       settings: () => validateJson(V2_KEYS.settings, value => Boolean(value) && typeof value === 'object' && !Array.isArray(value), value => {
@@ -343,6 +345,45 @@
         };
         const written = writeArray(V2_KEYS.sideQuestEvents, [event, ...events.value]);
         return written.ok ? { ok: true, added: true, duplicate: false, event } : written;
+      }
+    });
+
+    // Only new personal definitions are written here. Historic quest completions,
+    // listening logs, and the existing Campfire collection are never rewritten.
+    function personalRecords() {
+      const result = readers.personalLists();
+      if (result.status === 'missing') return { ok: true, value: [] };
+      if (result.status !== 'valid') return { ok: false, reason: 'Personal lists need attention. Existing data was preserved.' };
+      return { ok: true, value: result.value };
+    }
+    const personalLists = Object.freeze({
+      list(kind) {
+        const records = personalRecords();
+        return records.ok ? { ok: true, items: records.value.filter(item => item.kind === kind) } : records;
+      },
+      save(kind, fields = {}, id = '') {
+        if (!['quest', 'podcast'].includes(kind)) return { ok: false, reason: 'Choose a valid list.' };
+        const title = cleanText(fields.title), description = cleanText(fields.description), url = cleanText(fields.url);
+        if (!title || title.length > 180 || description.length > 1000) return { ok: false, reason: 'Enter a title (up to 180 characters) and optional description (up to 1000).' };
+        if (kind === 'podcast' && !validHttpUrl(url)) return { ok: false, reason: 'Paste a complete http or https podcast link.' };
+        const records = personalRecords(); if (!records.ok) return records;
+        const existing = id ? records.value.find(item => item.id === id && item.kind === kind && !item.builtin) : null;
+        if (id && !existing) return { ok: false, reason: 'This item was not found. No records were changed.' };
+        if (records.value.some(item => item.kind === kind && !item.builtin && item.id !== id && item.title.toLocaleLowerCase() === title.toLocaleLowerCase())) return { ok: false, reason: 'That title is already in your list. Edit or restore the existing item.' };
+        const item = { ...existing, id: existing?.id || `custom-${kind}-${makeId()}`, kind, title, description, archived: existing?.archived ?? false, createdAt: existing?.createdAt || now(), updatedAt: now(), ...(kind === 'podcast' ? { url } : {}) };
+        const value = existing ? records.value.map(entry => entry.id === id ? item : entry) : [...records.value, item];
+        const written = writeArray(V2_KEYS.personalLists, value);
+        return written.ok ? { ok: true, item } : written;
+      },
+      setArchived(kind, id, archived, builtin = null) {
+        const records = personalRecords(); if (!records.ok) return records;
+        let item = records.value.find(entry => entry.id === id && entry.kind === kind);
+        if (!item && kind === 'podcast' && builtin && id === 'builtin-podcast-' + builtin.id) item = { id, kind, title: builtin.title, builtin: true, createdAt: now() };
+        if (!item) return { ok: false, reason: 'Item was not found. No records were changed.' };
+        item = { ...item, archived: !!archived, updatedAt: now() };
+        const exists = records.value.some(entry => entry.id === id);
+        const written = writeArray(V2_KEYS.personalLists, exists ? records.value.map(entry => entry.id === id ? item : entry) : [...records.value, item]);
+        return written.ok ? { ok: true, item } : written;
       }
     });
 
@@ -867,6 +908,7 @@
       localDateKey,
       gratitude,
       sideQuestEvents,
+      personalLists,
       guidedSkillSessions,
       settings,
       goldStars,

@@ -226,6 +226,8 @@
     $$('[data-screen]').forEach(screen => screen.classList.toggle('is-active', screen.id === screenId));
     $$('.nav-item').forEach(item => item.classList.toggle('is-active', item.dataset.nav === screenId));
     if (screenId === 'roam') { state.places = storage.get('places', []); renderPlaces(); }
+    if (screenId === 'quest') { renderMyQuests(); renderQuestProgress(); }
+    if (screenId === 'listen') { renderPodcasts(); state.listeningLog = storage.get('listeningLog', []); renderListeningLog(); }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -366,7 +368,7 @@
 
   window.addEventListener('gj-drive-applied',()=>{
     for(const k of ['questCount','places','listeningLog','checkIns']) state[k]=storage.get(k,k==='questCount'?0:[]);
-    renderPlaces();renderTodayV2();renderListeningLog();renderPatterns();
+    renderPlaces();renderMyQuests();renderQuestProgress();renderPodcasts();renderListeningLog();renderTodayV2();renderPatterns();
   });
 
   function setupTodayV2() {
@@ -692,14 +694,59 @@
     if ($('#questActionStatus')) $('#questActionStatus').textContent = '';
     return true;
   }
-  function drawQuest(pool = window.GRIZZLY_DATA?.quests || []) { return pool.length ? setQuest(randomItem(pool)) : false; }
+  const personal = () => window.GrizzlyJohnStorageV2?.personalLists;
+  const asQuest = item => ({ ...item, emoji: '🧭', category: 'MY QUEST' });
+  function questPool() {
+    const items = personal()?.list('quest');
+    return [...(window.GRIZZLY_DATA?.quests || []), ...(items?.ok ? items.items.filter(item => !item.archived).map(asQuest) : [])];
+  }
+  function drawQuest(pool = questPool()) { return pool.length ? setQuest(randomItem(pool)) : false; }
+  function openPersonalQuest(item = {}) {
+    $('#personalQuestId').value = item.id || '';
+    $('#personalQuestTitle').value = item.title || '';
+    $('#personalQuestDescription').value = item.description || '';
+    $('#personalQuestForm').hidden = false;
+    $('#personalQuestTitle').focus();
+  }
+  function renderMyQuests() {
+    const holder = $('#personalQuestList'); if (!holder) return;
+    const result = personal()?.list('quest');
+    if (!result?.ok) { holder.textContent = result?.reason || 'Personal quests unavailable.'; return; }
+    const active = result.items.filter(item => !item.archived), removed = result.items.filter(item => item.archived);
+    holder.innerHTML = active.length ? active.map(item => `<article class="personal-list-row"><div><strong>${escapeHtml(item.title)}</strong>${item.description ? `<p>${escapeHtml(item.description)}</p>` : ''}</div><div class="personal-actions"><button class="button button-secondary" type="button" data-use-quest="${escapeHtml(item.id)}">Do this quest</button><button class="text-button" type="button" data-edit-quest="${escapeHtml(item.id)}">Edit</button><button class="text-button danger-text" type="button" data-remove-quest="${escapeHtml(item.id)}">Remove</button></div></article>`).join('') : '<p>No personal quests yet. Add one to make the generator your own.</p>';
+    $('#removedQuests').hidden = !removed.length;
+    $('#removedQuestList').innerHTML = removed.map(item => `<div class="personal-list-row"><strong>${escapeHtml(item.title)}</strong><button class="text-button" type="button" data-restore-quest="${escapeHtml(item.id)}">Restore</button></div>`).join('');
+  }
+  function setupMyQuests() {
+    const section = $('#myQuests'); if (!section) return;
+    $('#newPersonalQuest').onclick = () => openPersonalQuest();
+    $('#cancelPersonalQuest').onclick = () => { $('#personalQuestForm').hidden = true; };
+    $('#personalQuestForm').onsubmit = event => {
+      event.preventDefault();
+      const result = personal()?.save('quest', { title: $('#personalQuestTitle').value, description: $('#personalQuestDescription').value }, $('#personalQuestId').value);
+      $('#personalQuestStatus').textContent = result?.ok ? 'Quest saved.' : result?.reason || 'Could not save quest.';
+      if (result?.ok) { $('#personalQuestForm').hidden = true; renderMyQuests(); }
+    };
+    section.addEventListener('click', event => {
+      const button = event.target.closest('[data-use-quest],[data-edit-quest],[data-remove-quest],[data-restore-quest]'); if (!button) return;
+      const id = button.dataset.useQuest || button.dataset.editQuest || button.dataset.removeQuest || button.dataset.restoreQuest;
+      const result = personal()?.list('quest'); const item = result?.ok && result.items.find(entry => entry.id === id); if (!item) return;
+      if (button.hasAttribute('data-use-quest')) { if (!item.archived) { setQuest(asQuest(item)); document.dispatchEvent(new Event('grizzly-quest-personal-selected')); $('.quest-generator').scrollIntoView({behavior:'smooth',block:'start'}); } return; }
+      if (button.hasAttribute('data-edit-quest')) { openPersonalQuest(item); return; }
+      const remove = button.hasAttribute('data-remove-quest'), changed = personal()?.setArchived('quest', id, remove);
+      $('#personalQuestStatus').textContent = changed?.ok ? (remove ? 'Quest removed. Restore it below anytime.' : 'Quest restored.') : changed?.reason || 'Could not update quest.';
+      if (changed?.ok) { if (remove && currentQuest?.id === id && !$('#completeQuest').disabled) drawQuest(); renderMyQuests(); }
+    });
+    renderMyQuests();
+  }
   function setupQuests() {
     if (!window.GRIZZLY_DATA?.quests?.length || !$('#questTitle')) return;
     drawQuest();
     $('#newQuest')?.addEventListener('click', () => drawQuest());
     $('#completeQuest')?.addEventListener('click', completeQuest);
     renderQuestProgress();
-    window.GrizzlyJohnQuest = Object.freeze({ setCurrentQuest: setQuest, drawQuest, completeQuest, current: () => currentQuest, count: validQuestCount });
+    setupMyQuests();
+    window.GrizzlyJohnQuest = Object.freeze({ setCurrentQuest: setQuest, drawQuest, pool: questPool, completeQuest, current: () => currentQuest, count: validQuestCount });
   }
   function completeQuest() {
     const button = $('#completeQuest');
@@ -802,16 +849,62 @@
     $$('[data-delete-place]').forEach(button => button.addEventListener('click', () => { state.places = storage.get('places', []); if (!Array.isArray(state.places)) return; state.places = state.places.filter(place => String(place?.id) !== button.dataset.deletePlace); storage.set('places', state.places); renderPlaces(); }));
   }
 
-  function setupPodcasts() {
-    if (!$('#podcastList') || !window.GRIZZLY_DATA?.podcasts) return;
-    const artworkApi = window.GrizzlyJohnPodcastArtwork;
-    $('#podcastList').innerHTML = GRIZZLY_DATA.podcasts.map(podcast => {
+  const builtinPodcastId = id => 'builtin-podcast-' + id;
+  function podcastShelf() {
+    const result = personal()?.list('podcast');
+    const items = result?.ok ? result.items : [];
+    const builtins = (window.GRIZZLY_DATA?.podcasts || []).map(podcast => ({ ...podcast, builtin: true, prefId: builtinPodcastId(podcast.id), archived: !!items.find(item => item.id === builtinPodcastId(podcast.id))?.archived }));
+    return [...builtins, ...items.filter(item => !item.builtin).map(item => ({...item, prefId: item.id}))];
+  }
+  function renderPodcasts() {
+    const holder = $('#podcastList'); if (!holder) return;
+    const artworkApi = window.GrizzlyJohnPodcastArtwork, shelf = podcastShelf();
+    const active = shelf.filter(podcast => !podcast.archived), removed = shelf.filter(podcast => podcast.archived);
+    const link = (podcast,url,label) => /^https?:\/\//i.test(url || '') ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" aria-label="Open ${escapeHtml(podcast.title)} on ${escapeHtml(label)}">${escapeHtml(label)} ↗</a>` : '';
+    holder.innerHTML = active.length ? active.map(podcast => {
       const artwork = artworkApi?.artworkFor(podcast) || { src: '', alt: `${podcast.title} podcast cover`, fallback: '🎙️' };
       const image = artwork.src ? `<img class="podcast-artwork-image" src="${escapeHtml(artwork.src)}" alt="${escapeHtml(artwork.alt)}" width="600" height="600">` : '';
-      return `<article class="card podcast-card" data-podcast-id="${escapeHtml(podcast.id)}"><div class="podcast-art ${image ? '' : 'is-fallback'}">${image}<span class="podcast-art-fallback" aria-hidden="true">${artwork.fallback}</span></div><div class="podcast-copy"><h2>${escapeHtml(podcast.title)}</h2><p>${escapeHtml(podcast.description)}</p><div class="podcast-links"><a href="${podcast.spotify}" target="_blank" rel="noopener noreferrer" aria-label="Open ${escapeHtml(podcast.title)} on Spotify">Spotify ↗</a><a href="${podcast.apple}" target="_blank" rel="noopener noreferrer" aria-label="Open ${escapeHtml(podcast.title)} on Apple Podcasts">Apple ↗</a><a href="${podcast.amazon}" target="_blank" rel="noopener noreferrer" aria-label="Open ${escapeHtml(podcast.title)} on Amazon Music">Amazon ↗</a></div><button class="button button-secondary" type="button" data-log-podcast="${podcast.id}" aria-label="Log listening to ${escapeHtml(podcast.title)}">I listened to something</button></div></article>`;
-    }).join('');
-    $$('.podcast-artwork-image').forEach(image => image.addEventListener('error', () => artworkApi?.applyArtworkFallback(image), { once: true }));
-    $$('[data-log-podcast]').forEach(button => button.addEventListener('click', () => { const podcast = GRIZZLY_DATA.podcasts.find(item => item.id === button.dataset.logPodcast); const thought = window.prompt(`What stuck with you from ${podcast.title}?\n\nLeave it blank if you just want to mark it listened.`); if (thought === null) return; state.listeningLog.unshift({ id: String(Date.now()), podcast: podcast.title, thought: thought.trim(), date: new Date().toISOString() }); storage.set('listeningLog', state.listeningLog); renderListeningLog(); })); renderListeningLog();
+      const links = podcast.builtin ? link(podcast,podcast.spotify,'Spotify')+link(podcast,podcast.apple,'Apple')+link(podcast,podcast.amazon,'Amazon') : link(podcast,podcast.url,'Listen');
+      return `<article class="card podcast-card" data-podcast-id="${escapeHtml(podcast.id)}"><div class="podcast-art ${image ? '' : 'is-fallback'}">${image}<span class="podcast-art-fallback" aria-hidden="true">${artwork.fallback}</span></div><div class="podcast-copy"><h2>${escapeHtml(podcast.title)}</h2>${podcast.description ? `<p>${escapeHtml(podcast.description)}</p>` : ''}<div class="podcast-links">${links}</div><div class="personal-actions"><button class="button button-secondary" type="button" data-log-podcast="${escapeHtml(podcast.prefId)}" aria-label="Log listening to ${escapeHtml(podcast.title)}">I listened to something</button>${podcast.builtin?'':`<button class="text-button" type="button" data-edit-podcast="${escapeHtml(podcast.prefId)}">Edit</button>`}<button class="text-button danger-text" type="button" data-remove-podcast="${escapeHtml(podcast.prefId)}" aria-label="Remove ${escapeHtml(podcast.title)}">Remove</button></div></div></article>`;
+    }).join('') : '<p>Your listening shelf is empty. Add a podcast or restore a removed show.</p>';
+    $$('.podcast-artwork-image',holder).forEach(image => image.addEventListener('error', () => artworkApi?.applyArtworkFallback(image), { once: true }));
+    $('#removedPodcasts').hidden = !removed.length;
+    $('#removedPodcastList').innerHTML = removed.map(item => `<div class="personal-list-row"><strong>${escapeHtml(item.title)}</strong><button class="text-button" type="button" data-restore-podcast="${escapeHtml(item.prefId)}">Restore</button></div>`).join('');
+  }
+  function openPersonalPodcast(item = {}) {
+    $('#personalPodcastId').value = item.id || '';
+    $('#personalPodcastTitle').value = item.title || '';
+    $('#personalPodcastUrl').value = item.url || '';
+    $('#personalPodcastDescription').value = item.description || '';
+    $('#personalPodcastForm').hidden = false;
+    $('#personalPodcastTitle').focus();
+  }
+  function setupPodcasts() {
+    if (!$('#podcastList') || !window.GRIZZLY_DATA?.podcasts) return;
+    $('#newPersonalPodcast').onclick = () => openPersonalPodcast();
+    $('#cancelPersonalPodcast').onclick = () => { $('#personalPodcastForm').hidden = true; };
+    $('#personalPodcastForm').onsubmit = event => {
+      event.preventDefault();
+      const result = personal()?.save('podcast', { title: $('#personalPodcastTitle').value, description: $('#personalPodcastDescription').value, url: $('#personalPodcastUrl').value }, $('#personalPodcastId').value);
+      $('#personalPodcastStatus').textContent = result?.ok ? 'Podcast saved.' : result?.reason || 'Could not save podcast.';
+      if (result?.ok) { $('#personalPodcastForm').hidden = true; renderPodcasts(); }
+    };
+    $('#listen').addEventListener('click', event => {
+      const button = event.target.closest('[data-log-podcast],[data-edit-podcast],[data-remove-podcast],[data-restore-podcast]'); if (!button) return;
+      const id = button.dataset.logPodcast || button.dataset.editPodcast || button.dataset.removePodcast || button.dataset.restorePodcast;
+      const podcast = podcastShelf().find(item => item.prefId === id); if (!podcast) return;
+      if (button.hasAttribute('data-log-podcast')) {
+        const thought = window.prompt(`What stuck with you from ${podcast.title}?\n\nLeave it blank if you just want to mark it listened.`); if (thought === null) return;
+        const log = storage.get('listeningLog', []); if (!Array.isArray(log)) return;
+        const next = [{ id: crypto.randomUUID?.() || String(Date.now()), podcast: podcast.title, thought: thought.trim(), date: new Date().toISOString() }, ...log];
+        if (storage.set('listeningLog', next)) { state.listeningLog = next; renderListeningLog(); } return;
+      }
+      if (button.hasAttribute('data-edit-podcast')) { openPersonalPodcast(podcast); return; }
+      const remove = button.hasAttribute('data-remove-podcast'), result = personal()?.setArchived('podcast', id, remove, podcast.builtin ? podcast : null);
+      $('#personalPodcastStatus').textContent = result?.ok ? (remove?'Podcast removed. Listening history was kept.':'Podcast restored.') : result?.reason || 'Could not update podcast.';
+      if (result?.ok) renderPodcasts();
+    });
+    renderPodcasts(); renderListeningLog();
   }
   function renderListeningLog() {
     if (!$('#listeningLog')) return;

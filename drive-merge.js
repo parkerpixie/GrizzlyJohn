@@ -1,7 +1,7 @@
 // Only application records cross devices. Never include keys, consent, setup or OAuth state.
 (() => {
  'use strict';
- const allowed=/^(?:laneCheckIns|checkIns|places|questCount|listeningLog|campfireLibrary|listenShelf|parkBadges|trailNotes|trailDraft-(?:journal|toolbox)|trailPack|v2:(?:checkInsFullHistory|gratitudeEntries|goldStarDefinitions|goldStarDays|dailyBadgeAwards|feelingCheckIns|reflectionCardPulls|campfireItems|sideQuestEvents|guidedSkillSessions)|v3:health:(?:vitals|weightEntries|activityEntries|medicationDays|mealDays|sleepEntries|notes|bodyFeels))$/;
+ const allowed=/^(?:laneCheckIns|checkIns|places|questCount|listeningLog|campfireLibrary|listenShelf|parkBadges|trailNotes|trailDraft-(?:journal|toolbox)|trailPack|v2:(?:checkInsFullHistory|gratitudeEntries|goldStarDefinitions|goldStarDays|dailyBadgeAwards|feelingCheckIns|reflectionCardPulls|campfireItems|sideQuestEvents|personalLists|guidedSkillSessions)|v3:health:(?:vitals|weightEntries|activityEntries|medicationDays|mealDays|sleepEntries|notes|bodyFeels))$/;
  const prefix='grizzlyjohn:', star='v2:goldStarDays', json=JSON.stringify;
  const valid=k=>typeof k==='string'&&allowed.test(k);
  const read=()=>{

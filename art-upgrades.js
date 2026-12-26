@@ -199,11 +199,11 @@
   }
 
   function drawQuestFromSelectedCategory() {
-    const quests = window.GRIZZLY_DATA?.quests || [];
+    const quests = window.GrizzlyJohnQuest?.pool?.() || window.GRIZZLY_DATA?.quests || [];
     const pool = selectedQuestCategory === 'ALL'
       ? quests
       : quests.filter(quest => quest.category === selectedQuestCategory);
-    if (!pool.length) return;
+    if (!pool.length) { if (selectedQuestCategory === 'MY QUEST') { $('#myQuests')?.scrollIntoView({behavior:'smooth',block:'start'}); $('#personalQuestStatus').textContent = 'Add a personal quest first.'; } return; }
     setQuestCard(pool[Math.floor(Math.random() * pool.length)]);
   }
 
@@ -213,9 +213,9 @@
     if (!questScreen || !generator || !window.GRIZZLY_DATA?.quests?.length) return false;
     if ($('#questCategoryPicker')) return true;
 
-    const preferredOrder = ['ALL', 'BLUE TIME', 'CIVIC SASS', 'OUTDOORS', 'RECOVERY', 'CURIOSITY', 'PEOPLE', 'WILD CARD'];
+    const preferredOrder = ['ALL', 'MY QUEST', 'BLUE TIME', 'CIVIC SASS', 'OUTDOORS', 'RECOVERY', 'CURIOSITY', 'PEOPLE', 'WILD CARD'];
     const actual = new Set(GRIZZLY_DATA.quests.map(quest => quest.category));
-    const categories = preferredOrder.filter(category => category === 'ALL' || actual.has(category));
+    const categories = preferredOrder.filter(category => category === 'ALL' || category === 'MY QUEST' || actual.has(category));
 
     const picker = document.createElement('section');
     picker.className = 'quest-category-picker';
@@ -226,7 +226,7 @@
         <small>Tap a category, then “Different quest” stays in that lane.</small>
       </div>
       <div class="quest-category-chips">
-        ${categories.map(category => `<button type="button" class="quest-category-chip ${category === 'ALL' ? 'is-active' : ''}" data-quest-category="${category}">${category === 'ALL' ? '🎲 Anything' : category === 'BLUE TIME' ? '🐕 Blue Time' : category === 'CIVIC SASS' ? '🏛️ Civic Sass' : category}</button>`).join('')}
+        ${categories.map(category => `<button type="button" class="quest-category-chip ${category === 'ALL' ? 'is-active' : ''}" data-quest-category="${category}">${category === 'ALL' ? '🎲 Anything' : category === 'MY QUEST' ? '🧭 My quests' : category === 'BLUE TIME' ? '🐕 Blue Time' : category === 'CIVIC SASS' ? '🏛️ Civic Sass' : category}</button>`).join('')}
       </div>`;
     generator.insertAdjacentElement('beforebegin', picker);
 
@@ -239,6 +239,7 @@
       });
     });
 
+    document.addEventListener('grizzly-quest-personal-selected', () => { selectedQuestCategory = 'MY QUEST'; $$('[data-quest-category]', picker).forEach(button => button.classList.toggle('is-active', button.dataset.questCategory === 'MY QUEST')); });
     const different = $('#newQuest');
     if (different && different.dataset.categoryGuard !== 'true') {
       different.dataset.categoryGuard = 'true';
