@@ -190,3 +190,8 @@ html:where(.trailDesktop).trailBig{font-size:20px}
   html.trailDesktop .app-shell .screen{padding:12px 12px 24px}
   html.trailDesktop #trailRight .lane-home-strip{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+/* Journal is a laptop-only editor; its saved entries still appear in My Days on both devices. */
+:where(html:not(.trailJournalLaptop)) [data-nav="journal"],:where(html:not(.trailJournalLaptop)) #journal{display:none!important}
+:where(html:not(.trailJournalLaptop)) #trailShort{grid-template-columns:repeat(3,minmax(0,1fr))}
+:where(html.trailDesktop) #trailRail [data-nav="journal"]{border-top:1px solid #789783}

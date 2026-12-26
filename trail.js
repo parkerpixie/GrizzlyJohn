@@ -5,11 +5,18 @@ document.addEventListener('DOMContentLoaded',()=>{
   const today=()=>key(new Date()), date=s=>new Date(s+'T12:00:00');
   const read=(k,def=[])=>JSON.parse(localStorage.getItem('grizzlyjohn:'+k)??JSON.stringify(def));
   const write=(k,v)=>{try{localStorage.setItem('grizzlyjohn:'+k,JSON.stringify(v));return true}catch{alert('Could not save. Keep this screen open and check available storage.');return false}};
-  const nav=[['today','Today'],['days','My Days'],['journal','Journal'],['toolbox','Toolbox'],['night','Sleep'],['health','Health'],['roam','Roam'],['wisdom','Wisdom'],['quest','Quest'],['listen','Campfire'],['sync','OneDrive']];
+  const wide=window.GrizzlyJohnDesktopLayout || {matches:()=>window.matchMedia('(min-width:950px)').matches,onChange:fn=>window.matchMedia('(min-width:950px)').addEventListener('change',fn)};
+  const journalOnLaptop=wide.desktopDevice ?? wide.matches();
+  document.documentElement.classList.toggle('trailJournalLaptop',journalOnLaptop);
+  // Mirror the actual phone's primary tabs, then append secondary destinations.
+  const primaryNav=all('.bottom-nav [data-nav]').map(button=>[button.dataset.nav,(button.querySelector('small')?.textContent || button.textContent).trim()]);
+  const phoneShortcuts=[['days','My Days'],['toolbox','Toolbox'],['night','Sleep']];
+  const nav=[...primaryNav,...phoneShortcuts,['health','Health'],['sync','OneDrive']].filter(([id],index,list)=>list.findIndex(([key])=>key===id)===index);
+  const journalNav=journalOnLaptop?[['journal','Journal']]:[];
   const link=(id,label,cls='')=>'<button class="trailBtn '+cls+'" data-nav="'+id+'">'+label+'</button>';
   const art=(n,alt='Grizz and Blue')=>'<img class="trailArt" src="graphics/GrizzlyJohn%20Blue%200'+n+'.png" alt="'+alt+'">';
   const panel=(id,title,markup)=>$('main').insertAdjacentHTML('beforeend','<section class="screen trailScreen" id="'+id+'" data-screen><p class="eyebrow">GRIZZLYJOHN &nbsp; / &nbsp; FIELD GUIDE</p><h1>'+title+'</h1>'+markup+'</section>');
-  $('.app-shell').insertAdjacentHTML('afterbegin','<aside id="trailRail"><div><img src="GrizzlyJohn%20App%20Icon.png" alt="">GrizzlyJohn</div>'+nav.map(([id,s])=>link(id,s)).join('')+'<button class="trailBtn" id="trailSettings">Settings</button><button class="trailBtn" id="trailText">A+ Larger text</button></aside>');
+  $('.app-shell').insertAdjacentHTML('afterbegin','<aside id="trailRail"><div><img src="GrizzlyJohn%20App%20Icon.png" alt="">GrizzlyJohn</div>'+nav.map(([id,s])=>link(id,s)).join('')+'<button class="trailBtn" id="trailSettings">Settings</button><button class="trailBtn" id="trailText">A+ Larger text</button>'+journalNav.map(([id,label])=>link(id,label)).join('')+'</aside>');
   $('.topbar').insertAdjacentHTML('beforeend','<div id="trailActions"><button class="trailBtn" id="jumpStars">Gold Stars</button><button class="trailBtn" id="jumpLane">Choose lane</button>'+link('sync','OneDrive')+'<button id="trailInstall" class="trailBtn">Laptop setup</button></div>');
   $('#trailSettings').onclick=()=>$('#settingsButton').click();
   function scale(on){document.documentElement.classList.toggle('trailBig',on);$('#trailText').textContent=on?'A− Standard text':'A+ Larger text'}
@@ -19,7 +26,6 @@ document.addEventListener('DOMContentLoaded',()=>{
   $('#trailInstall').onclick=()=>$('#trailGuide').showModal();$('#trailGuide button').onclick=()=>$('#trailGuide').close();
   
   // Keep the original phone dashboard order. Move existing nodes only for the wide layout.
-  const wide=window.GrizzlyJohnDesktopLayout || {matches:()=>window.matchMedia('(min-width:950px)').matches,onChange:fn=>window.matchMedia('(min-width:950px)').addEventListener('change',fn)};
   const hero=$('.home-hero-v2'), home=$('#today'), greeting=$('#dynamicGreetingSub');
   const weeklyLabel='Your last 7 days, including today.';
   let mobileGreeting=greeting.textContent;
@@ -29,7 +35,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     const node=$(selector), anchor=document.createComment('Original mobile card position');
     node.before(anchor);return {node,anchor};
   });
-  home.append(Object.assign(document.createElement('div'),{id:'trailShort',innerHTML:nav.slice(1,5).map(([id,l])=>link(id,l)).join('')}));
+  home.append(Object.assign(document.createElement('div'),{id:'trailShort',innerHTML:[...phoneShortcuts,...journalNav].map(([id,l])=>link(id,l)).join('')}));
   home.insertAdjacentHTML('beforeend','<details id="trailWeek"><summary>Weekly progress</summary><div id="trailCharts"></div></details>');
   const week=$('#trailWeek'), charts=$('#trailCharts');
   const starHint=Object.assign(document.createElement('p'),{id:'trailStarHint',textContent:'Check a box to give yourself a star.'});
@@ -107,7 +113,7 @@ document.addEventListener('DOMContentLoaded',()=>{
       cal+='<button data-day="'+k+'" aria-pressed="'+(k===selected)+'">'+i+'<small>'+(records[k]?'● ':'')+(stars[k]?'★':'')+'</small></button>';
     }
     $('#trailCal').innerHTML=cal+'</div><p>● Activity &nbsp; ★ Stars</p><button class="trailBtn" data-day="'+today()+'">Back to today</button>';
-    $('#trailDay').innerHTML='<h2>'+d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})+'</h2>'+(records[selected]||['No entries for this day.']).map(x=>'<p class="trailRecord">'+esc(x)+'</p>').join('')+link('journal','Open journal')+' '+link('night','Sleep log');
+    $('#trailDay').innerHTML='<h2>'+d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})+'</h2>'+(records[selected]||['No entries for this day.']).map(x=>'<p class="trailRecord">'+esc(x)+'</p>').join('')+(journalOnLaptop?link('journal','Open journal')+' ':'')+link('night','Sleep log');
   }
   $('#trailCal').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=date(selected);selected=b.dataset.day||key(new Date(d.getFullYear(),d.getMonth()+Number(b.dataset.month),1));renderDays()};
   function editor(id,title,placeholder,extra){
