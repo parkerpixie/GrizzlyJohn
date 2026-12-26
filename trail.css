@@ -207,3 +207,160 @@ html:where(.trailDesktop).trailBig{font-size:20px}
 .trailPackAdd button{flex:none}
 #packRemoved{margin:10px 0;color:#536158;font-size:.9rem}
 #packStatus{font-size:.9rem;margin:7px 0 0;min-height:1.2em}
+
+/* Laptop workspace: use the content area's width, never force phone-sized
+   cards into miniature desktop columns. Local-storage and phone styles are
+   deliberately untouched. */
+#trailStarControls,.trailSectionNav{display:none}
+html.trailDesktop{--trail-rail:clamp(142px,15vw,210px)}
+html.trailDesktop body .app-shell{max-width:none;padding-inline-start:var(--trail-rail);width:100%;padding-bottom:20px}
+html.trailDesktop #trailRail{width:var(--trail-rail);margin-left:calc(-1 * var(--trail-rail));padding:10px;gap:3px}
+html.trailDesktop #trailRail>div{font-size:clamp(14px,1.5vw,22px);gap:6px;margin-bottom:9px;overflow-wrap:normal}
+html.trailDesktop #trailRail img{width:32px;flex:none}
+html.trailDesktop #trailRail button{font-size:.95rem;min-height:38px;line-height:1.25;padding:8px 10px;white-space:normal;overflow-wrap:normal;word-break:normal}
+html.trailDesktop .app-shell .topbar{padding:8px 16px;min-height:52px;gap:8px}
+html.trailDesktop .app-shell .topbar:before{display:none}
+html.trailDesktop #trailActions{margin-left:0;gap:7px;width:100%;justify-content:flex-end}
+html.trailDesktop #trailActions button{font-size:.9rem;padding:7px 11px;min-height:40px;max-width:100%}
+html.trailDesktop .app-shell main{container:trail-main / inline-size;min-width:0}
+html.trailDesktop .app-shell .screen{padding:12px clamp(12px,1.65vw,25px) 26px;min-width:0;max-width:none}
+html.trailDesktop .screen .card,html.trailDesktop .screen section,html.trailDesktop .screen article,html.trailDesktop .screen .card-content{min-width:0}
+html.trailDesktop .screen :is(.button,.trailBtn,.text-button,.quest-category-chip,.segment){white-space:normal;word-break:normal;overflow-wrap:normal;max-inline-size:100%;line-height:1.3}
+html.trailDesktop .screen :is(h1,h2,h3,p,summary){word-break:normal;overflow-wrap:break-word}
+html.trailDesktop .screen :is(.screen-intro,.today-supporting-heading){padding:0;margin:0 0 8px;border:0}
+html.trailDesktop .screen h1{font-size:clamp(1.55rem,2.5vw,2.25rem);line-height:1.15;margin:3px 0 8px}
+html.trailDesktop .screen h2{font-size:1.3rem;line-height:1.25}
+html.trailDesktop .screen h3{font-size:1.08rem;line-height:1.3}
+html.trailDesktop .screen .eyebrow{font-size:.73rem;letter-spacing:.07em;line-height:1.35}
+html.trailDesktop .screen .card{padding:14px;margin-bottom:0}
+html.trailDesktop .trailSectionNav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;grid-column:1/-1}
+html.trailDesktop .trailSectionNav .trailBtn{font-size:.85rem;min-height:37px;padding:6px 10px}
+html.trailDesktop .screen :is(.card,section,article,#trailCharts){scroll-margin-top:100px}
+html.trailDesktop #today .home-hero-v2{grid-template-columns:minmax(0,1fr) 68px;gap:10px;margin:0 0 8px}
+html.trailDesktop #today .home-hero-v2 img{width:68px;height:68px}
+html.trailDesktop #today #dynamicGreeting{font-size:clamp(1.45rem,2.4vw,2rem);line-height:1.15}
+html.trailDesktop #today #dynamicGreetingSub{margin:4px 0;font-size:.95rem}
+html.trailDesktop #today .daily-meetings{margin:0 0 12px}
+html.trailDesktop #today .daily-meetings .today-supporting-heading .eyebrow{display:none}
+html.trailDesktop #today .daily-meetings .today-supporting-heading h2{font-size:1.12rem}
+html.trailDesktop #today .meeting-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:9px}
+html.trailDesktop #today .meeting-card{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;padding:12px;align-items:start;border-radius:14px}
+html.trailDesktop #today .meeting-card .card-icon{width:34px;height:34px;min-height:0;font-size:1rem;padding:0;margin:0;border-radius:9px}
+html.trailDesktop #today .meeting-card .card-content{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 10px}
+html.trailDesktop #today .meeting-card .card-content>.eyebrow{grid-column:1/-1;margin:0;font-size:.72rem;letter-spacing:.04em}
+html.trailDesktop #today .meeting-card h3{margin:0;font-size:1rem}
+html.trailDesktop #today .meeting-card .meeting-button{width:auto;min-height:38px;margin:0;padding:7px 11px;font-size:.86rem;white-space:nowrap}
+html.trailDesktop #today .meeting-card .meeting-details{grid-column:1/-1;margin:2px 0 0;font-size:.78rem}
+html.trailDesktop #trailColumns{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start;margin:0 0 12px}
+html.trailDesktop #trailLeft,html.trailDesktop #trailRight{display:grid;gap:12px;min-width:0;align-content:start}
+html.trailDesktop #trailLeft .card,html.trailDesktop #trailRight>*{margin:0;min-width:0}
+html.trailDesktop #trailLeft .gold-stars-card{padding:14px;container:star-panel / inline-size}
+html.trailDesktop #trailLeft .gold-stars-card h2{font-size:1.3rem}
+html.trailDesktop #trailLeft .today-v2-heading{flex-wrap:wrap;align-items:center;gap:6px}
+html.trailDesktop #trailLeft .today-inline-form{grid-template-columns:minmax(0,1fr) auto;gap:6px}
+html.trailDesktop #trailLeft .today-inline-form .button{padding:8px 10px;min-height:42px;font-size:.9rem}
+html.trailDesktop #trailLeft .gold-star-item{grid-template-columns:24px minmax(0,1fr);gap:9px;padding:8px;min-height:44px;font-size:.95rem;line-height:1.35}
+html.trailDesktop #trailLeft .gold-star-item:after{display:none;content:none}
+html.trailDesktop #trailLeft .gold-star-item span{overflow-wrap:break-word;word-break:normal}
+html.trailDesktop #trailLeft .gold-star-item input{margin:0;flex:none}
+html.trailDesktop #goldStarChecklist{max-block-size:clamp(260px,44vh,460px);overflow-y:auto;overflow-x:visible;overscroll-behavior:contain;scrollbar-gutter:stable;padding:2px 5px 2px 0;gap:5px}
+html.trailDesktop #goldStarChecklist.trailStarsExpanded{max-block-size:none;overflow:visible}
+html.trailDesktop #trailStarControls{display:flex;justify-content:flex-end;margin:8px 0}
+html.trailDesktop #trailStarControls .trailBtn{font-size:.86rem;min-height:37px;padding:6px 10px}
+html.trailDesktop #trailStarHint{margin:6px 0;font-size:.9rem}
+html.trailDesktop #trailRight #todayLaneCard{margin:0;min-width:0}
+html.trailDesktop #trailRight .lane-home-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,6.8rem),1fr));grid-auto-columns:auto;grid-auto-flow:row;gap:6px;overflow:visible;scroll-snap-type:none;padding:0}
+html.trailDesktop #trailRight .lane-mini-choice{width:100%;min-width:0;max-width:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;padding:7px 4px;white-space:normal}
+html.trailDesktop #trailRight .lane-mini-image{width:58px;height:58px;max-width:100%;object-fit:contain}
+html.trailDesktop #trailRight .lane-mini-choice>span{font-size:.83rem;line-height:1.25;word-break:normal;overflow-wrap:normal;white-space:normal;max-width:100%;text-align:center}
+html.trailDesktop #trailRight .lane-home-preview{min-width:0;overflow-wrap:break-word}
+html.trailDesktop #trailRight .keep-close-section{margin:0;container:reading-panel / inline-size}
+html.trailDesktop #trailRight .keep-close-grid{grid-template-columns:minmax(0,1fr);gap:8px}
+html.trailDesktop #trailRight .keep-close-grid .reflection-card{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:start;gap:10px;margin:0;padding:12px;min-width:0}
+html.trailDesktop #trailRight .keep-close-grid :is(.card-icon,.reflection-art,.reflection-image,.card-art){width:48px;height:48px;max-width:100%;min-height:0;object-fit:contain;padding:0;margin:0}
+html.trailDesktop #trailRight .keep-close-grid .card-content{width:100%;min-width:0;display:block}
+html.trailDesktop #trailRight .keep-close-grid .button{width:auto;min-width:0;max-width:100%;display:inline-flex;min-height:40px;font-size:.9rem;padding:8px 10px;margin:6px 0 0;overflow-wrap:normal;word-break:normal;white-space:normal}
+html.trailDesktop #today #weatherCard .weather-actions{display:flex;flex-wrap:wrap;gap:7px}
+html.trailDesktop #today #weatherCard .weather-status{flex-basis:100%;font-size:.86rem;margin:0}
+html.trailDesktop #today #weatherCard .weather-actions .button{width:auto;min-height:38px;font-size:.85rem;padding:7px 10px}
+html.trailDesktop #today .today-snapshot-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,5.5rem),1fr))}
+html.trailDesktop #trailCharts{grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:8px;margin:0 0 12px}
+html.trailDesktop #trailCharts .trailGraph{padding:10px;min-width:0}
+html.trailDesktop #trailCharts .trailGraph strong{font-size:1rem}
+html.trailDesktop #trailCharts .trailGraph i{height:calc(34px * var(--fraction))}
+html.trailDesktop #trailCharts .trailGraph>div>div{font-size:.72rem;min-width:0}
+html.trailDesktop .trailPair,html.trailDesktop .trailPack{grid-template-columns:minmax(0,1fr);gap:12px}
+html.trailDesktop .trailPack{padding:14px;font-size:1rem}
+html.trailDesktop .trailPack .trailArt{height:100px;margin-bottom:4px}
+html.trailDesktop .trailPack>div:nth-child(2){display:grid;grid-template-columns:90px minmax(0,1fr);gap:4px 10px;align-items:center}
+html.trailDesktop .trailPack>div:nth-child(2) img{grid-row:span 3}
+html.trailDesktop .trailPack>div:nth-child(2) :is(h2,p){margin:0}
+html.trailDesktop #quest .quest-category-chips{display:flex;flex-wrap:wrap;overflow:visible;gap:6px;padding:0}
+html.trailDesktop #quest .quest-category-chip{flex:0 1 auto;font-size:.83rem;min-height:38px}
+html.trailDesktop #quest .quest-picker-heading{flex-wrap:wrap;gap:5px}
+html.trailDesktop #quest .quest-picker-heading small{max-width:100%;text-align:left}
+html.trailDesktop #quest .quest-side-quest-main{grid-template-columns:40px minmax(0,1fr);gap:12px;text-align:left}
+html.trailDesktop #quest #questTitle{font-size:clamp(1.25rem,2.2vw,1.75rem);line-height:1.2}
+html.trailDesktop #quest .quest-side-quest-emoji{font-size:1.6rem}
+html.trailDesktop #quest .quest-side-quest-actions{display:flex;flex-wrap:wrap;gap:8px}
+html.trailDesktop #quest .quest-side-quest-actions .button{flex:1 1 auto;min-width:0;width:auto}
+html.trailDesktop #quest #myQuests{min-width:0}
+html.trailDesktop #quest .personal-list-heading,html.trailDesktop #listen .personal-list-heading{flex-wrap:wrap;gap:8px}
+html.trailDesktop #quest .personal-actions,html.trailDesktop #listen .personal-actions{flex-wrap:wrap}
+html.trailDesktop #quest .trail-badge-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))}
+html.trailDesktop #quest .screen-intro,html.trailDesktop #quest #questCategoryPicker{grid-column:1/-1}
+html.trailDesktop #listen .campfire-library-section{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
+html.trailDesktop #listen .campfire-add-launch{order:-2;grid-column:1/-1;margin:0}
+html.trailDesktop #listen #johnReflectionsEntry{order:-1;grid-column:1/-1;grid-template-columns:62px minmax(0,1fr);gap:12px;margin:0}
+html.trailDesktop #listen #johnReflectionsEntry .podcast-art{width:62px;height:62px}
+html.trailDesktop #listen .podcast-card{grid-template-columns:64px minmax(0,1fr);gap:10px}
+html.trailDesktop #listen .podcast-card .podcast-art{width:64px;height:64px;max-width:100%;min-width:0}
+html.trailDesktop #listen .podcast-copy{min-width:0}
+html.trailDesktop #listen .campfire-filter-chips{flex-wrap:wrap;overflow:visible}
+html.trailDesktop #listen .campfire-v2-block{min-width:0;margin:0}
+html.trailDesktop #roam .screen-intro{order:-3;grid-column:1/-1}
+html.trailDesktop #roam .trailSectionNav{order:-2}
+html.trailDesktop #roam .trailPack{order:-1}
+html.trailDesktop #roam :is(.roam-v2-heading,.roaming-list-filter-bar,.segmented-control){flex-wrap:wrap;min-width:0}
+html.trailDesktop #roam :is(#nationalParkPassport,#johnRoamingList,#roamV2Hub){min-width:0}
+html.trailDesktop #roam .trailhead-tools-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr))}
+html.trailDesktop #wisdom .card-grid,html.trailDesktop #wisdom .wisdom-shelf-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr))}
+html.trailDesktop #reflectionPhotos .reflection-photo-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}
+html.trailDesktop .trailScreen>p.eyebrow{margin:0}
+html.trailDesktop .trailScreen .trailPair{font-size:1rem}
+@container star-panel (min-width: 31rem){
+  html.trailDesktop #goldStarChecklist{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container reading-panel (max-width: 15rem){
+  html.trailDesktop #trailRight .keep-close-grid .reflection-card{grid-template-columns:minmax(0,1fr)}
+}
+@container trail-main (min-width: 43rem){
+  html.trailDesktop #trailColumns{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr)}
+  html.trailDesktop #quest.screen.is-active{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+  html.trailDesktop #quest.screen.is-active>*,html.trailDesktop #quest #questTrailBadges{grid-column:1/-1;margin:0}
+  html.trailDesktop #quest.screen.is-active>.quest-generator,html.trailDesktop #quest.screen.is-active>#myQuests{grid-column:auto}
+  html.trailDesktop #listen .campfire-library-section{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html.trailDesktop .trailPair{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html.trailDesktop #roam.screen.is-active{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+  html.trailDesktop #roam.screen.is-active>*{grid-column:1/-1;margin:0}
+  html.trailDesktop #roam.screen.is-active>.trailPack,html.trailDesktop #roam.screen.is-active>#roamV2Hub{grid-column:auto}
+}
+@container trail-main (max-width: 30rem){
+  html.trailDesktop #today .meeting-card .card-content{grid-template-columns:minmax(0,1fr)}
+  html.trailDesktop #trailLeft .today-inline-form{grid-template-columns:minmax(0,1fr)}
+  html.trailDesktop #listen .podcast-card{grid-template-columns:minmax(0,1fr)}
+}
+/* The second reflection is inserted inside a nested .reflection-pair by an
+   existing feature script. Both reading cards must take a whole panel row. */
+html.trailDesktop #trailRight .keep-close-grid .reflection-pair{grid-template-columns:minmax(0,1fr);gap:8px}
+html.trailDesktop #trailRight .keep-close-grid .reflection-pair>.card{grid-template-columns:48px minmax(0,1fr);height:auto;gap:10px;margin:0;padding:12px}
+html.trailDesktop #trailRight .keep-close-grid .brene-reflection-thumb{width:48px;height:48px;max-width:100%;object-fit:contain}
+html.trailDesktop #quest .blue-companion-card{grid-template-columns:80px minmax(0,1fr);padding:8px 12px;gap:10px}
+html.trailDesktop #quest .blue-companion-card img{max-height:85px;max-width:80px;object-fit:contain}
+html.trailDesktop #quest .blue-companion-card h2{font-size:1.15rem;margin:2px 0}
+html.trailDesktop #quest .blue-companion-card p{margin:3px 0;font-size:.85rem}
+html.trailDesktop #listen .campfire-radio-visual{min-height:0}
+html.trailDesktop #listen .campfire-radio-art{max-height:104px;object-fit:contain}
+@container reading-panel (max-width: 15rem){
+  html.trailDesktop #trailRight .keep-close-grid .reflection-pair>.card{grid-template-columns:minmax(0,1fr)}
+}
