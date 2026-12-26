@@ -60,6 +60,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   }
   function layout(){
     document.documentElement.classList.toggle('trailDesktop',wide.matches());
+    document.documentElement.classList.toggle('trailLaptopExtras',journalOnLaptop&&wide.matches());
     if(wide.matches()){
       if(greeting.textContent!==weeklyLabel)mobileGreeting=greeting.textContent;
       greeting.textContent=weeklyLabel;
@@ -135,6 +136,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     for(const x of read('v2:feelingCheckIns'))add(x.date,time(x)+'Feelings · '+(x.feelings||[]).map(f=>f.word||f).join(', '));
     for(const x of read('v3:health:sleepEntries'))add(x.date,'Sleep · '+Math.round(x.hours*10)/10+' h · '+(x.subjectiveLabel||x.quality));
     for(const x of read('trailNotes'))add(x.date,time(x)+x.title+' · '+x.text);
+    if(journalOnLaptop&&wide.matches())for(const x of read('v2:guidedSkillSessions'))add(x.date,time(x)+'Recovery tool · '+x.skill+' · '+(x.feeling||'')+(x.responses?.length?' · '+x.responses.map(r=>r.response).join(' · '):''));
     const defs=read('v2:goldStarDefinitions'),stars={};
     for(const x of read('v2:goldStarDays'))if(x.completedStarIds?.length){
       stars[x.date]=true;add(x.date,'★ '+x.completedStarIds.map(id=>defs.find(z=>z.id===id)?.label||'Gold Star').join(' · '))}
@@ -150,17 +152,28 @@ document.addEventListener('DOMContentLoaded',()=>{
   function editor(id,title,placeholder,extra){
     panel(id,title,'<div class="trailPair">'+extra+'<article class="card"><h2>'+(id==='journal'?'My trail journal':'What am I noticing?')+'</h2><label>Title<input maxlength="100" placeholder="'+placeholder+'"></label><label>Your thoughts<textarea rows="8" maxlength="12000" placeholder="Write a little or a lot…"></textarea></label><button class="trailBtn primaryTrail">Save to My Days</button><p role="status"></p>'+link('days','Open My Days')+'</article></div>');
     const holder=$('#'+id),input=holder.querySelector('input'),area=holder.querySelector('textarea'),msg=holder.querySelector('[role=status]'),k='trailDraft-'+id;
+    msg.classList.add('trailEditorStatus');
     const draft=read(k,{});input.value=draft.title||'';area.value=draft.text||'';
     holder.oninput=()=>{if(write(k,{title:input.value,text:area.value}))msg.textContent='Draft saved on this device.'};
     holder.querySelector('.primaryTrail').onclick=()=>{
       if(!area.value.trim()){msg.textContent='Write a thought first.';return}
-      const entry={id:crypto.randomUUID(),date:today(),timestamp:new Date().toISOString(),title:input.value.trim()||placeholder,text:area.value.trim()};
+      const entry={id:crypto.randomUUID(),date:today(),timestamp:new Date().toISOString(),title:input.value.trim()||input.placeholder||placeholder,text:area.value.trim()};
       if(write('trailNotes',[entry,...read('trailNotes')])){
         localStorage.removeItem('grizzlyjohn:'+k);input.value=area.value='';selected=today();msg.textContent='Saved to My Days.';alongside();
       }
     };
   }
-  function alongside(){$('#trailAlong').innerHTML=art(3)+'<h2>Alongside this entry</h2>'+read('laneCheckIns').filter(x=>x.date===today()).map(x=>'<p class="trailRecord">'+esc(new Date(x.timestamp).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+' · '+x.laneId.replaceAll('-',' ')+' '+(x.note||''))+'</p>').join('')+link('days','See the day')}
+  function alongside(){
+    const holder=$('#trailAlong');if(!holder)return;
+    const wasOpen=holder.querySelector('#journalDayDetails')?.open||false;
+    if(!journalOnLaptop||!window.GrizzlyJohnDesktopExtras){holder.innerHTML=art(3)+'<h2>Alongside this entry</h2>'+link('days','See the day');return;}
+    if(!holder.querySelector('#journalDayDetails')){
+      holder.innerHTML='<div class="journalDayHeader">'+art(3)+'<div><h2>Alongside this entry</h2><p>Look back at today without leaving your journal.</p></div></div><details id="journalDayDetails"><summary>See my day</summary><div id="journalDayEntries"></div></details>';
+      holder.querySelector('#journalDayDetails').addEventListener('toggle',()=>{if(holder.querySelector('#journalDayDetails').open)window.GrizzlyJohnDesktopExtras.renderDay(document,localStorage,today(),holder.querySelector('#journalDayEntries'),window.GJReflectionPhotos?.store);});
+    }
+    if(wasOpen)holder.querySelector('#journalDayDetails').open=true;
+    window.GrizzlyJohnDesktopExtras.renderDay(document,localStorage,today(),holder.querySelector('#journalDayEntries'),window.GJReflectionPhotos?.store);
+  }
   editor('journal','Journal','A walk with Blue','<article class="card" id="trailAlong"></article>');
   editor('toolbox','My recovery toolbox','RAIN reflection','<article class="card"><h2>RAIN</h2><p>Recognize · Allow · Investigate · Nurture</p><img id="rainSmall" src="RAIN%20Skill.png" alt="RAIN skill"><button class="trailBtn" id="rainExpand">Enlarge artwork</button> <button class="trailBtn" id="trailAllTools">All recovery tools</button> '+link('wisdom','Wisdom & breathing')+'</article>');
   document.body.insertAdjacentHTML('beforeend','<dialog id="rainLarge"><button class="trailBtn">Close artwork</button><img src="RAIN%20Skill.png" alt="RAIN skill"></dialog>');
@@ -176,7 +189,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     const fmt=n=>Math.floor(n/60)+' h '+n%60+' min',clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
     $('#nightStory').innerHTML=art(5)+'<h2>Last recorded night</h2>'+(item?'<p>'+esc(item.date)+' · '+fmt(Math.round(item.hours*60))+' asleep</p><strong>'+esc(item.subjectiveLabel||item.quality)+'</strong>'+(item.stretches||[]).map((s,i,a)=>(i?'<p>Awake · '+Math.round((Date.parse(s.startedAt)-Date.parse(a[i-1].endedAt))/60000)+' min</p>':'')+'<p class="trailRecord">'+clock(s.startedAt)+' – '+clock(s.endedAt)+(s.note?' · '+esc(s.note):'')+'</p>').join(''):'<p>Finish a night to see your sleep stretches and time awake here.</p>');
   }
-  $('#roam').insertAdjacentHTML('afterbegin','<article class="card trailPack"><div><p class="eyebrow">ROAMING WITH BLUE</p><h2>My desert daypack</h2><div id="packItems"></div><strong id="packTotal"></strong><form id="packAddForm"><label for="packNewItem">Add to packing list</label><div class="trailPackAdd"><input id="packNewItem" type="text" maxlength="100" placeholder="e.g. First-aid kit" required><button class="trailBtn" type="submit">Add item</button></div></form><p id="packStatus" role="status" aria-live="polite"></p></div><div>'+art(2)+'<h2>A day out with Blue</h2><p>Saguaro National Park · Arizona</p><a href="https://www.nps.gov/sagu/planyourvisit/pets.htm" target="_blank" rel="noopener">Check the park’s pet rules</a></div></article>');
+  $('#roam').insertAdjacentHTML('afterbegin','<article class="card trailPack"><div><p class="eyebrow">ROAMING WITH BLUE</p><h2><span class="trailMobileOnly">My desert daypack</span><span class="trailDesktopOnly">My daypack</span></h2><div id="packItems"></div><strong id="packTotal"></strong><form id="packAddForm"><label for="packNewItem">Add to packing list</label><div class="trailPackAdd"><input id="packNewItem" type="text" maxlength="100" placeholder="e.g. First-aid kit" required><button class="trailBtn" type="submit">Add item</button></div></form><p id="packStatus" role="status" aria-live="polite"></p></div><div>'+art(2)+'<h2>A day out with Blue</h2><p class="trailMobileOnly">Saguaro National Park · Arizona</p><a class="trailMobileOnly" href="https://www.nps.gov/sagu/planyourvisit/pets.htm" target="_blank" rel="noopener">Check the park’s pet rules</a><div id="desktopNearbyPark" class="trailDesktopOnly"></div></div></article>');
   if(!wide.matches())$('#roam').append($('#roam .trailPack'));
   // Custom definitions and removal flags are independent boolean records in the
   // existing trailPack map. Older clients preserve unfamiliar keys, and the
@@ -230,6 +243,10 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(write('trailPack',packingList.set(read('trailPack',{}),id,remove?'remove':'restore'))){pack();$('#packStatus').textContent=remove?'Item removed. You can restore it below the list.':'Item restored.'}
   };
   pack();
+  if(journalOnLaptop){
+    window.GrizzlyJohnDesktopExtras?.mountPark(document,window,$('#desktopNearbyPark'));
+    window.GrizzlyJohnDesktopExtras?.mountToolbox(document,window);
+  }
   document.addEventListener('click',event=>{
     const id=event.target.closest('[data-nav]')?.dataset.nav;
     if(!id)return;
@@ -242,13 +259,20 @@ document.addEventListener('DOMContentLoaded',()=>{
     else if(sleep&&$('#trailSleep').contains(sleep))$('#sleepAnchor').after(sleep);
     if(id==='today')refresh();
   });
-  $('#trailRail button').classList.add('here');
+  function syncRailSelection(){
+    const active=$('.screen.is-active')?.id;
+    all('#trailRail [data-nav]').forEach(b=>{const current=b.dataset.nav===active;b.classList.toggle('here',current);if(current)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+  }
+  syncRailSelection();
+  const railObserver=new MutationObserver(syncRailSelection);
+  all('[data-screen]').forEach(screen=>railObserver.observe(screen,{attributes:true,attributeFilter:['class']}));
+  document.addEventListener('grizzly-guided-skill-saved',()=>{if(wide.matches()){if($('#days').classList.contains('is-active'))renderDays();if($('#journal').classList.contains('is-active'))alongside();}});
   window.addEventListener('gj-drive-applied',()=>{
     for(const id of ['journal','toolbox']){
       const draft=read('trailDraft-'+id,{});
       $('#'+id+' input').value=draft.title||'';
       $('#'+id+' textarea').value=draft.text||'';
-      $('#'+id+' [role=status]').textContent='';
+      $('#'+id+' .trailEditorStatus').textContent='';
     }
     refresh();renderDays();alongside();pack();night();
     window.GrizzlyJohnLanes?.redraw?.();

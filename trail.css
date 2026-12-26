@@ -370,3 +370,46 @@ html.trailDesktop #listen .campfire-radio-art{max-height:104px;object-fit:contai
   html.trailDesktop #trailColumns{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr)}
 }
 html.trailDesktop #trailCharts:before{content:'Weekly progress · Last 7 days';grid-column:1/-1;font:700 1.15rem/1.25 Georgia,serif;color:#254638}
+
+/* The phone keeps its original pack and RAIN card. These new views are laptop-only. */
+.trailDesktopOnly{display:none!important}
+html.trailDesktop.trailLaptopExtras .trailDesktopOnly{display:revert!important}
+html.trailDesktop.trailLaptopExtras .trailMobileOnly,html.trailDesktop.trailLaptopExtras .trailMobileToolCard{display:none!important}
+html.trailDesktop #desktopNearbyPark{grid-column:2;min-width:0;align-self:start}
+html.trailDesktop #desktopNearbyPark p{margin:4px 0 8px;line-height:1.4;font-size:.88rem}
+html.trailDesktop #desktopNearbyPark .nearbyParkName{font-size:1.05rem;font-weight:800;color:#254638}
+html.trailDesktop #desktopNearbyPark .trailBtn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-size:.85rem;margin:4px 3px 4px 0}
+html.trailDesktop #desktopNearbyPark small{display:block;color:#526158;font-size:.78rem}
+html.trailDesktop #nearbyParkStatus:empty,html.trailDesktop #desktopHaltStatus:empty{display:none}
+html.trailDesktop #desktopNearbyPark #nearbyParkStatus{font-size:.82rem;color:#365344}
+html.trailDesktop #roam .trailPack>div:nth-child(2){grid-template-columns:minmax(80px,100px) minmax(0,1fr)}
+html.trailDesktop #toolbox .trailPair{align-items:start}
+html.trailDesktop #desktopSkillFeature{background:linear-gradient(140deg,#fffcf1,#f9edcf);border:1px solid #d4b26a;min-width:0}
+html.trailDesktop #desktopSkillFeature h2{font-size:1.7rem;margin:4px 0}
+html.trailDesktop #desktopSkillFeature p{margin:7px 0 10px}
+html.trailDesktop .desktopHaltNeeds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:7px;margin:12px 0}
+html.trailDesktop .desktopHaltNeeds>div{display:grid;gap:4px;padding:11px;border:1px solid #d7c6a2;border-radius:12px;background:#fffdf8;min-width:0}
+html.trailDesktop .desktopHaltNeeds strong{color:#3e4937;font-size:1rem}
+html.trailDesktop .desktopHaltNeeds span{font-size:.86rem;line-height:1.35;color:#526158}
+html.trailDesktop .desktopSkillActions{display:flex;gap:8px;flex-wrap:wrap}
+html.trailDesktop #desktopSkillLibrary{margin-top:14px;min-width:0}
+html.trailDesktop .desktopSkillHeading p{font-size:.9rem;margin:4px 0 12px;color:#536158}
+html.trailDesktop #desktopSkillGroups section{padding:10px 0 13px;border-top:1px solid #dcd5c1}
+html.trailDesktop #desktopSkillGroups h3{margin:0 0 8px}
+html.trailDesktop .desktopSkillGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:8px}
+html.trailDesktop .desktopSkillButton{display:flex;flex-direction:column;align-items:start;text-align:left;gap:5px;padding:11px;border:1px solid #b7c5b6;border-radius:12px;background:#fffdf7;color:#244536;min-width:0;cursor:pointer;font:inherit}
+html.trailDesktop .desktopSkillButton:hover,html.trailDesktop .desktopSkillButton:focus-visible{background:#f8e8bd;outline:2px solid #b78b3b}
+html.trailDesktop .desktopSkillButton strong{font-size:1rem;line-height:1.25;overflow-wrap:normal}
+html.trailDesktop .desktopSkillButton span{font-size:.84rem;line-height:1.4;color:#526158;overflow-wrap:break-word}
+html.trailDesktop .desktopSkillContext{font-size:.86rem;color:#516658}
+html.trailDesktop #trailAlong .journalDayHeader{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:center}
+html.trailDesktop #trailAlong .journalDayHeader img{width:84px;height:84px;margin:0;object-fit:contain}
+html.trailDesktop #trailAlong .journalDayHeader p{margin:4px 0;font-size:.88rem;color:#526158}
+html.trailDesktop #journalDayDetails{margin-top:12px;border:1px solid #a7b5a3;border-radius:12px;background:#fffdf7;padding:8px 12px}
+html.trailDesktop #journalDayDetails>summary{cursor:pointer;font-size:1rem;font-weight:800;padding:8px 0;color:#23513c}
+html.trailDesktop #journalDayEntries{max-block-size:min(56vh,580px);overflow:auto;overscroll-behavior:contain;padding:3px 6px 4px 0}
+html.trailDesktop #journalDayEntries section{border-top:1px solid #ded8c6;padding:9px 0}
+html.trailDesktop #journalDayEntries h3{font-size:1rem;margin:0 0 5px}
+html.trailDesktop #journalDayEntries ul{margin:0;padding-left:20px;font-size:.88rem;line-height:1.45}
+html.trailDesktop #journalDayEntries li{margin:4px 0;overflow-wrap:break-word;white-space:pre-wrap}
+html.trailDesktop #trailRail button[aria-current=page]{background:#fed58b;color:#1e3c32}
