@@ -365,12 +365,22 @@
           <h1>Good stuff John might like.</h1>
           <p>Interesting people, excellent rabbit holes, useful thoughts, strange stories, and zero requirement to learn anything productive.</p>
         </div>
+        <article class="card podcast-card reflection-entry" id="johnReflectionsEntry"><div class="podcast-art is-fallback" aria-hidden="true"><span class="podcast-art-fallback">📖</span></div><div class="podcast-copy"><h2>John’s reflections</h2><p id="reflectionPhotoCount">Your photographed book pages</p><button class="button button-secondary" type="button" data-nav="reflectionPhotos">Open reflections</button></div></article>
         <section class="card personal-list-card" id="podcastEditor" aria-labelledby="podcastEditorHeading"><div class="personal-list-heading"><div><h2 id="podcastEditorHeading">My podcasts</h2></div><button class="button button-primary" id="newPersonalPodcast" type="button">+ Add podcast</button></div><form class="stack-form personal-list-form" id="personalPodcastForm" hidden><input type="hidden" id="personalPodcastId"><label>Podcast name<input id="personalPodcastTitle" required maxlength="180" placeholder="Name of the show"></label><label>Podcast link<input id="personalPodcastUrl" type="url" inputmode="url" required placeholder="https://..."></label><label>Description (optional)<textarea id="personalPodcastDescription" rows="2" maxlength="1000"></textarea></label><div class="personal-actions"><button class="button button-primary" type="submit">Save podcast</button><button class="button button-secondary" id="cancelPersonalPodcast" type="button">Cancel</button></div></form><p class="personal-status" id="personalPodcastStatus" role="status" aria-live="polite"></p><details id="removedPodcasts" hidden><summary>Removed podcasts</summary><div id="removedPodcastList"></div></details></section>
         <div class="podcast-list" id="podcastList"></div>
         <div class="section-heading">
           <div><p class="eyebrow">LISTENING LOG</p><h2>Stuff that stuck</h2></div>
         </div>
         <div id="listeningLog" class="listening-log"></div>
+      </section>
+      <section class="screen reflection-photo-screen" id="reflectionPhotos" data-screen>
+        <button class="text-button reflection-back" type="button" data-nav="listen">← Back to Campfire</button>
+        <header class="screen-intro"><p class="eyebrow">CAMPFIRE</p><h1>John’s reflections</h1><p>Photograph the pages you want to come back to.</p></header>
+        <div class="card reflection-photo-controls"><div class="personal-list-heading"><h2>My collection</h2><button class="button button-primary" type="button" id="newReflectionPhoto">+ Add reflection</button></div><p id="reflectionPhotoSync" class="reflection-photo-sync" role="status">Photos are saved on this device. Connect OneDrive to sync them between devices.</p>
+          <form class="stack-form personal-list-form" id="reflectionPhotoForm" hidden><label>Reflection title<input id="reflectionPhotoTitle" maxlength="180" required placeholder="e.g. One day at a time"></label><div class="personal-actions"><button class="button button-secondary" type="button" id="takeReflectionPhoto">📷 Take photo</button><button class="button button-secondary" type="button" id="chooseReflectionPhoto">Choose a photo</button></div><input type="file" id="reflectionPhotoCamera" accept="image/*" capture="environment" hidden><input type="file" id="reflectionPhotoFile" accept="image/*" hidden><p id="reflectionPhotoChosen">No photo selected</p><img id="reflectionPhotoPreview" alt="Selected page preview" hidden><div class="personal-actions"><button class="button button-primary" id="saveReflectionPhoto" type="submit">Save reflection</button><button class="button button-secondary" id="cancelReflectionPhoto" type="button">Cancel</button></div></form><p id="reflectionPhotoStatus" role="status" aria-live="polite" class="personal-status"></p></div>
+        <div id="reflectionPhotoList" class="reflection-photo-list" aria-label="Saved reflection photos"></div>
+        <details class="card reflection-photo-backup"><summary>Photo backup &amp; restore</summary><p>Photo backups are separate from the standard GrizzlyJohn data backup. Keep the downloaded file private. Import adds missing photos without replacing existing ones.</p><div class="personal-actions"><button class="button button-secondary" type="button" id="backupReflectionPhotos">Back up photos</button><button class="button button-secondary" type="button" id="restoreReflectionPhotos">Import photo backup</button></div><input type="file" id="reflectionPhotoBackupFile" accept=".json,application/json" hidden></details>
+        <dialog id="reflectionPhotoViewer"><header class="reflection-viewer-heading"><h2 id="reflectionViewerTitle"></h2><button class="dialog-close" type="button" id="closeReflectionPhoto" aria-label="Close reflection">×</button></header><div class="reflection-viewer-scroll"><img id="reflectionViewerImage" alt=""></div><div class="personal-actions"><button class="button button-secondary" type="button" id="zoomReflectionPhoto">Zoom in</button><button class="button button-secondary" type="button" id="downloadReflectionPhoto">Save photo</button></div></dialog>
       </section>
     </main>
 
@@ -444,6 +454,7 @@
 
     <section class="settings-section">
       <h3>Backup / Restore</h3>
+      <p class="settings-note">Reflection photos have their own backup in Campfire → John’s reflections → Photo backup &amp; restore.</p>
       <p>A downloaded JSON backup contains private, unencrypted data. Keep it in a secure location.</p>
       <div class="settings-data-actions">
         <button class="button button-primary" id="backupData" type="button">Back Up My Data</button>
@@ -490,6 +501,7 @@
   <script src="gj-client.js"></script>
   <script src="gj-msal.js"></script>
   <script src="drive-merge.js"></script>
+  <script src="reflection-photos.js"></script>
   <script src="onedrive.js"></script>
   <script src="winter.js"></script>
 </body>

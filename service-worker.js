@@ -1,8 +1,8 @@
-const CACHE_NAME = 'grizzlyjohn-v55-personal-quests-podcasts';
+const CACHE_NAME = 'grizzlyjohn-v56-reflection-photos';
 const FILM = './graphics/one-more-throw-2026.mp4';
 const APP_SHELL = [
   './winter.js',
-  "./trail.js", "./trail.css", "./drive-merge.js", "./onedrive.js", "./gj-msal.js", "./gj-client.js",
+  "./reflection-photos.js", "./trail.js", "./trail.css", "./drive-merge.js", "./onedrive.js", "./gj-msal.js", "./gj-client.js",
   './',
   './index.html',
   './styles.css',
