@@ -27,7 +27,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   
   // Keep the original phone dashboard order. Move existing nodes only for the wide layout.
   const hero=$('.home-hero-v2'), home=$('#today'), greeting=$('#dynamicGreetingSub');
-  const weeklyLabel='Your last 7 days, including today.';
+  const weeklyLabel='Your day at a glance.';
   let mobileGreeting=greeting.textContent;
   hero.insertAdjacentHTML('afterend','<div id="trailColumns"><div id="trailLeft"></div><div id="trailRight"></div></div>');
   const columns=$('#trailColumns'), left=$('#trailLeft'), right=$('#trailRight');
@@ -64,7 +64,9 @@ document.addEventListener('DOMContentLoaded',()=>{
       if(greeting.textContent!==weeklyLabel)mobileGreeting=greeting.textContent;
       greeting.textContent=weeklyLabel;
       hero.after(movable[2].node);
-      movable[2].node.after(columns);
+      const shortcuts=home.querySelector('.trailSectionNav');
+      if(shortcuts){movable[2].node.after(shortcuts);shortcuts.after(columns)}
+      else movable[2].node.after(columns);
       left.append(movable[0].node,movable[1].node);
       right.append(movable[3].node,movable[4].node,movable[5].node);
       columns.after(charts);
@@ -102,7 +104,7 @@ document.addEventListener('DOMContentLoaded',()=>{
       button.addEventListener('click',()=>{const target=screen.querySelector(selector);if(target&&!target.hidden)target.scrollIntoView({block:'start',behavior:'smooth'});});
       shortcuts.append(button);
     });
-    if(id==='today')hero.after(shortcuts);else (screen.querySelector('.screen-intro')||screen.firstElementChild).after(shortcuts);
+    if(id==='today')movable[2].node.after(shortcuts);else (screen.querySelector('.screen-intro')||screen.firstElementChild).after(shortcuts);
   });
   window.addEventListener('load',placeLane);
   function chart(){

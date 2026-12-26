@@ -335,7 +335,6 @@ html.trailDesktop .trailScreen .trailPair{font-size:1rem}
   html.trailDesktop #trailRight .keep-close-grid .reflection-card{grid-template-columns:minmax(0,1fr)}
 }
 @container trail-main (min-width: 43rem){
-  html.trailDesktop #trailColumns{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr)}
   html.trailDesktop #quest.screen.is-active{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
   html.trailDesktop #quest.screen.is-active>*,html.trailDesktop #quest #questTrailBadges{grid-column:1/-1;margin:0}
   html.trailDesktop #quest.screen.is-active>.quest-generator,html.trailDesktop #quest.screen.is-active>#myQuests{grid-column:auto}
@@ -364,3 +363,10 @@ html.trailDesktop #listen .campfire-radio-art{max-height:104px;object-fit:contai
 @container reading-panel (max-width: 15rem){
   html.trailDesktop #trailRight .keep-close-grid .reflection-pair>.card{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Keep the star and lane panels side by side on typical scaled 1024px laptops.
+   At narrower effective widths the panels stack rather than squeezing text. */
+@container trail-main (min-width: 760px){
+  html.trailDesktop #trailColumns{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr)}
+}
+html.trailDesktop #trailCharts:before{content:'Weekly progress · Last 7 days';grid-column:1/-1;font:700 1.15rem/1.25 Georgia,serif;color:#254638}
