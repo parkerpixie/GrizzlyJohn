@@ -117,7 +117,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
    dirtyAt=Date.now();if(link&&!link.paused&&!blocked&&!review){status('Saving…','Changes saved locally. Waiting for OneDrive.');schedule(650)}
  }
  const same=(a,b)=>{const x=M.unpack(a),y=M.unpack(b);return Object.keys(x).length===Object.keys(y).length&&Object.keys(x).every(k=>json(x[k])===json(y[k]))};
- const idle=()=>!document.querySelector('dialog[open]')&&!document.querySelector('#laneNote')?.value&&!document.activeElement?.matches('textarea,input,select,[contenteditable=true]')&&Date.now()-dirtyAt>900;
+ const idle=()=>!document.querySelector('dialog[open]')&&!document.querySelector('#laneNote')?.value&&!document.activeElement?.matches('textarea,input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]),[contenteditable=true]')&&Date.now()-dirtyAt>900;
  const ledgerDoc=async()=>localStorage.getItem(ledger)?decrypt(localStorage.getItem(ledger),link.code):M.empty();
  function decide(result,raw,base){
    review={result,raw,base};const f=result.conflicts[0];

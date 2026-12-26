@@ -145,14 +145,60 @@ document.addEventListener('DOMContentLoaded',()=>{
     const fmt=n=>Math.floor(n/60)+' h '+n%60+' min',clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
     $('#nightStory').innerHTML=art(5)+'<h2>Last recorded night</h2>'+(item?'<p>'+esc(item.date)+' · '+fmt(Math.round(item.hours*60))+' asleep</p><strong>'+esc(item.subjectiveLabel||item.quality)+'</strong>'+(item.stretches||[]).map((s,i,a)=>(i?'<p>Awake · '+Math.round((Date.parse(s.startedAt)-Date.parse(a[i-1].endedAt))/60000)+' min</p>':'')+'<p class="trailRecord">'+clock(s.startedAt)+' – '+clock(s.endedAt)+(s.note?' · '+esc(s.note):'')+'</p>').join(''):'<p>Finish a night to see your sleep stretches and time awake here.</p>');
   }
-  $('#roam').insertAdjacentHTML('afterbegin','<article class="card trailPack"><div><p class="eyebrow">ROAMING WITH BLUE</p><h2>My desert daypack</h2><div id="packItems"></div><strong id="packTotal"></strong></div><div>'+art(2)+'<h2>A day out with Blue</h2><p>Saguaro National Park · Arizona</p><a href="https://www.nps.gov/sagu/planyourvisit/pets.htm" target="_blank" rel="noopener">Check the park’s pet rules</a></div></article>');
+  $('#roam').insertAdjacentHTML('afterbegin','<article class="card trailPack"><div><p class="eyebrow">ROAMING WITH BLUE</p><h2>My desert daypack</h2><div id="packItems"></div><strong id="packTotal"></strong><form id="packAddForm"><label for="packNewItem">Add to packing list</label><div class="trailPackAdd"><input id="packNewItem" type="text" maxlength="100" placeholder="e.g. First-aid kit" required><button class="trailBtn" type="submit">Add item</button></div></form><p id="packStatus" role="status" aria-live="polite"></p></div><div>'+art(2)+'<h2>A day out with Blue</h2><p>Saguaro National Park · Arizona</p><a href="https://www.nps.gov/sagu/planyourvisit/pets.htm" target="_blank" rel="noopener">Check the park’s pet rules</a></div></article>');
   if(!wide.matches())$('#roam').append($('#roam .trailPack'));
+  // Custom definitions and removal flags are independent boolean records in the
+  // existing trailPack map. Older clients preserve unfamiliar keys, and the
+  // existing OneDrive merge handles each item/flag independently.
+  const packingList = (()=>{
+    const defaults=['Water bottles','Trail map','Binoculars','Blue’s travel bowl'];
+    function list(data){
+      const items=defaults.map((label,i)=>({id:String(i),label}));
+      for(const [marker,present] of Object.entries(data)){
+        const match=marker.match(/^item:(gear-[a-f0-9-]{36}):(.+)$/);
+        if(!present||!match)continue;
+        try{items.push({id:match[1],label:decodeURIComponent(match[2])})}catch{}
+      }
+      return items.map(item=>({...item,packed:!!data[item.id],removed:!!data['removed:'+item.id]}));
+    }
+    function add(data,label,id){
+      label=label.trim();
+      if(!label||label.length>100)return {error:'Enter an item name (up to 100 characters).'};
+      const already=list(data).find(item=>item.label.toLowerCase()===label.toLowerCase());
+      if(already)return {error:already.removed?'This item is under Removed items. Restore it there.':'That item is already on your list.'};
+      return {data:{...data,['item:'+id+':'+encodeURIComponent(label)]:true}};
+    }
+    function set(data,id,action,checked){
+      if(!list(data).some(item=>item.id===id))return data;
+      const next={...data};
+      if(action==='remove')next['removed:'+id]=true;
+      else if(action==='restore')delete next['removed:'+id];
+      else if(action==='check')next[id]=!!checked;
+      return next;
+    }
+    return {list,add,set};
+  })();
   function pack(){
-    const items=['Water bottles','Trail map','Binoculars','Blue’s travel bowl'],data=read('trailPack',{});
-    $('#packItems').innerHTML=items.map((s,i)=>'<label><input type="checkbox" data-pack="'+i+'" '+(data[i]?'checked':'')+'> '+s+'</label>').join('');
-    $('#packTotal').textContent=items.filter((_,i)=>data[i]).length+' of 4 packed';
+    const data=read('trailPack',{}),items=packingList.list(data),active=items.filter(item=>!item.removed),removed=items.filter(item=>item.removed);
+    const wasOpen=$('#packRemoved')?.open;
+    $('#packItems').innerHTML=active.map(item=>'<div class="trailPackRow"><label><input type="checkbox" data-pack="'+esc(item.id)+'" '+(item.packed?'checked':'')+'><span>'+esc(item.label)+'</span></label><button class="trailBtn packRemove" type="button" data-pack-remove="'+esc(item.id)+'" aria-label="Remove '+esc(item.label)+'">Remove</button></div>').join('')+(active.length?'':'<p>Your packing list is empty. Add an item below.</p>')+(removed.length?'<details id="packRemoved" '+(wasOpen?'open':'')+'><summary>Removed items ('+removed.length+')</summary>'+removed.map(item=>'<div class="trailPackRow"><span>'+esc(item.label)+'</span><button class="trailBtn packRemove" type="button" data-pack-restore="'+esc(item.id)+'">Restore</button></div>').join('')+'</details>':'');
+    $('#packTotal').textContent=active.filter(item=>item.packed).length+' of '+active.length+' packed';
   }
-  $('#packItems').onchange=e=>{write('trailPack',{...read('trailPack',{}),[e.target.dataset.pack]:e.target.checked});pack()};
+  $('#packAddForm').onsubmit=e=>{
+    e.preventDefault();const input=$('#packNewItem'),data=read('trailPack',{}),result=packingList.add(data,input.value,'gear-'+crypto.randomUUID());
+    if(result.error){$('#packStatus').textContent=result.error;return}
+    if(write('trailPack',result.data)){input.value='';$('#packStatus').textContent='Item added.';pack()}
+  };
+  $('#packItems').onchange=e=>{
+    if(!e.target.matches('input[data-pack]'))return;
+    if(write('trailPack',packingList.set(read('trailPack',{}),e.target.dataset.pack,'check',e.target.checked)))pack();
+  };
+  $('#packItems').onclick=e=>{
+    const button=e.target.closest('[data-pack-remove],[data-pack-restore]');if(!button)return;
+    const remove=button.hasAttribute('data-pack-remove'),id=remove?button.dataset.packRemove:button.dataset.packRestore;
+    if(write('trailPack',packingList.set(read('trailPack',{}),id,remove?'remove':'restore'))){pack();$('#packStatus').textContent=remove?'Item removed. You can restore it below the list.':'Item restored.'}
+  };
+  pack();
   document.addEventListener('click',event=>{
     const id=event.target.closest('[data-nav]')?.dataset.nav;
     if(!id)return;

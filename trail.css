@@ -195,3 +195,15 @@ html:where(.trailDesktop).trailBig{font-size:20px}
 :where(html:not(.trailJournalLaptop)) [data-nav="journal"],:where(html:not(.trailJournalLaptop)) #journal{display:none!important}
 :where(html:not(.trailJournalLaptop)) #trailShort{grid-template-columns:repeat(3,minmax(0,1fr))}
 :where(html.trailDesktop) #trailRail [data-nav="journal"]{border-top:1px solid #789783}
+
+/* Roam packing list: the same controls on phone and laptop. */
+.trailPackRow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #d9d8cc;min-width:0}
+.trailPackRow label{display:flex;align-items:center;gap:9px;min-width:0;flex:1;margin:0;font-size:1rem}
+.trailPackRow label span{overflow-wrap:anywhere;min-width:0}
+.trailPack input[type=checkbox]{flex:none;margin:0}
+.trailPack .packRemove{flex:none;font-size:.85rem;padding:7px 10px;min-height:36px}
+.trailPackAdd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.trailPack input[type=text]{min-width:120px;width:auto;height:auto;flex:1;padding:11px;border:1px solid #a2ab97;border-radius:10px;font:inherit;color:#183b2b;background:white}
+.trailPackAdd button{flex:none}
+#packRemoved{margin:10px 0;color:#536158;font-size:.9rem}
+#packStatus{font-size:.9rem;margin:7px 0 0;min-height:1.2em}
