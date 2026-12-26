@@ -262,7 +262,21 @@
     bindBadgeActions(lockedGrid);
   }
 
+  // OneDrive applies localStorage changes in this same window, so the browser's
+  // cross-tab storage event alone cannot keep the passport current.
+  function reloadPassport() {
+    const saved = readJson(BADGE_STORAGE_KEY, []);
+    if (!Array.isArray(saved)) return false;
+    backpackState.badges = new Set(saved);
+    return true;
+  }
+
+  function refreshPassport() {
+    if (reloadPassport()) renderBackpack();
+  }
+
   function toggleBadge(id) {
+    if (!reloadPassport()) return;
     const badge = backpackState.manifest.find(item => item.id === id);
     if (!badge) return;
     const wasPacked = backpackState.badges.has(id);
@@ -288,6 +302,7 @@
     if (!form) return;
     form.addEventListener('submit', () => {
       window.setTimeout(() => {
+        if (!reloadPassport()) return;
         const places = readJson(PLACE_STORAGE_KEY, []);
         const newest = Array.isArray(places) ? places[0] : null;
         if (!newest || newest.status !== 'visited') return;
@@ -302,14 +317,12 @@
   }
 
   window.addEventListener('storage', event => {
-    if (event.key === BADGE_STORAGE_KEY) {
-      backpackState.badges = new Set(readJson(BADGE_STORAGE_KEY, []));
-      renderBackpack();
-    }
-    if (event.key === PLACE_STORAGE_KEY) {
-      collectBadgesFromVisitedPlaces();
-      renderBackpack();
-    }
+    if (event.key === BADGE_STORAGE_KEY || event.key === PLACE_STORAGE_KEY) refreshPassport();
+  });
+  window.addEventListener('gj-drive-applied', refreshPassport);
+  window.addEventListener('pageshow', refreshPassport);
+  document.addEventListener('click', event => {
+    if (event.target.closest('[data-nav="roam"]')) refreshPassport();
   });
 
   function init() {

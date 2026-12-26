@@ -225,6 +225,7 @@
   function navigate(screenId) {
     $$('[data-screen]').forEach(screen => screen.classList.toggle('is-active', screen.id === screenId));
     $$('.nav-item').forEach(item => item.classList.toggle('is-active', item.dataset.nav === screenId));
+    if (screenId === 'roam') { state.places = storage.get('places', []); renderPlaces(); }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -365,7 +366,7 @@
 
   window.addEventListener('gj-drive-applied',()=>{
     for(const k of ['questCount','places','listeningLog','checkIns']) state[k]=storage.get(k,k==='questCount'?0:[]);
-    renderTodayV2();renderPlaces();renderListeningLog();renderPatterns();
+    renderPlaces();renderTodayV2();renderListeningLog();renderPatterns();
   });
 
   function setupTodayV2() {
@@ -732,6 +733,7 @@
     const form = $('#placeForm'); if (!form) return;
     form.addEventListener('submit', event => {
       event.preventDefault();
+      state.places = storage.get('places', []);
       if (!Array.isArray(state.places)) return;
       const existingId = $('#placeId').value;
       const existingIndex = state.places.findIndex(place => String(place?.id) === existingId);
@@ -797,7 +799,7 @@
     if ($('#stateCount')) $('#stateCount').textContent = states.size;
     list.innerHTML = filtered.length ? filtered.map(place => { const status = PLACE_STATUS_LABELS[place?.status] || String(place?.status || 'Saved'); const type = place?.type || 'Other'; const location = [place?.state, type].filter(Boolean).map(escapeHtml).join(' · '); const note = place?.memory || place?.note || ''; return `<article class="card place-card"><div><span class="status-chip ${escapeHtml(place?.status || '')}">${escapeHtml(status)}</span><h3>${escapeHtml(place?.name || 'Unnamed place')}</h3>${location ? `<p class="place-state">${location}</p>` : ''}${note ? `<details class="place-note"><summary>Note</summary><p>${escapeHtml(note)}</p></details>` : ''}</div><div class="place-row-actions"><button class="text-button" type="button" data-edit-place="${escapeHtml(place?.id)}">Edit</button><button class="icon-button danger" type="button" data-delete-place="${escapeHtml(place?.id)}" aria-label="Remove ${escapeHtml(place?.name || 'saved place')}">×</button></div></article>`; }).join('') : state.places.length ? '<div class="empty-state compact"><span>🧭</span><h3>No places match these filters.</h3><p>Try another status or type.</p></div>' : '<div class="empty-state compact"><span>🏞️</span><h3>John’s Roaming List is ready.</h3><p>Save a campground, trail, road, town, restaurant, or stop worth remembering.</p></div>';
     $$('[data-edit-place]').forEach(button => button.addEventListener('click', () => editPlace(button.dataset.editPlace)));
-    $$('[data-delete-place]').forEach(button => button.addEventListener('click', () => { state.places = state.places.filter(place => String(place?.id) !== button.dataset.deletePlace); storage.set('places', state.places); renderPlaces(); }));
+    $$('[data-delete-place]').forEach(button => button.addEventListener('click', () => { state.places = storage.get('places', []); if (!Array.isArray(state.places)) return; state.places = state.places.filter(place => String(place?.id) !== button.dataset.deletePlace); storage.set('places', state.places); renderPlaces(); }));
   }
 
   function setupPodcasts() {
