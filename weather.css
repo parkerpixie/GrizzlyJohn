@@ -155,3 +155,35 @@
   .weather-day { grid-template-columns: 1fr 1fr; }
   .weather-day > :nth-child(even) { text-align: right; }
 }
+
+/* A device-independent weather location chooser, in the existing card. */
+.weather-location-editor {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: rgba(255,255,255,.55);
+}
+.weather-location-editor[hidden], #weatherLocationResults[hidden] { display: none; }
+.weather-location-editor form, #weatherLocationResults { display: grid; gap: 8px; }
+.weather-location-editor label { font-weight: 700; font-size: .86rem; }
+.weather-location-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.weather-location-editor input, .weather-location-editor select {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  min-height: 44px;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper, #fff);
+  color: var(--pine-dark);
+}
+.weather-location-editor input { flex: 1 1 150px; width: auto; }
+.weather-location-editor .button { width: auto; min-height: 44px; }
+#weatherLocationMessage { margin: 0; font-size: .84rem; line-height: 1.4; }
+#weatherLocationMessage:empty { display: none; }

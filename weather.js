@@ -15,6 +15,65 @@
   const details = document.getElementById('weatherDetails');
   const icon = document.getElementById('weatherIcon');
 
+  // The home screen is rebuilt by app.js. Attach to the actual weather card
+  // rather than relying on markup in the static HTML or on a browser prompt.
+  card.insertAdjacentHTML('beforeend', `
+    <section class="weather-location-editor" id="weatherLocationEditor" hidden aria-label="Choose weather location">
+      <form id="weatherLocationForm">
+        <label for="weatherLocationQuery">City or ZIP code</label>
+        <div class="weather-location-row">
+          <input id="weatherLocationQuery" type="search" placeholder="e.g. Madison, WI or 53703" maxlength="100" autocomplete="off" required>
+          <button class="button button-primary" id="weatherLocationSearch" type="submit">Search</button>
+        </div>
+      </form>
+      <div id="weatherLocationResults" hidden>
+        <label for="weatherLocationChoice">Choose the correct place</label>
+        <select id="weatherLocationChoice"></select>
+        <button class="button button-primary" id="weatherLocationSave" type="button">Save location</button>
+      </div>
+      <p id="weatherLocationMessage" role="status" aria-live="polite"></p>
+      <div class="weather-location-row">
+        <button class="button button-secondary" id="weatherUseCurrent" type="button">Use current location</button>
+        <button class="button button-secondary" id="weatherLocationCancel" type="button">Cancel</button>
+      </div>
+    </section>`);
+  const editor = document.getElementById('weatherLocationEditor');
+  const form = document.getElementById('weatherLocationForm');
+  const query = document.getElementById('weatherLocationQuery');
+  const searchButton = document.getElementById('weatherLocationSearch');
+  const results = document.getElementById('weatherLocationResults');
+  const choice = document.getElementById('weatherLocationChoice');
+  const saveButton = document.getElementById('weatherLocationSave');
+  const message = document.getElementById('weatherLocationMessage');
+  const currentButton = document.getElementById('weatherUseCurrent');
+  const cancelButton = document.getElementById('weatherLocationCancel');
+  let matches = [];
+  let busy = false;
+
+  function clearResults() {
+    matches = [];
+    choice.textContent = '';
+    results.hidden = true;
+  }
+
+  function openEditor() {
+    if (!editor.hidden) return;
+    editor.hidden = false;
+    changeLocationButton?.setAttribute('aria-expanded', 'true');
+    clearResults();
+    query.value = '';
+    message.textContent = 'Enter a city or ZIP code, or use your device location.';
+    query.focus();
+  }
+
+  function closeEditor() {
+    editor.hidden = true;
+    changeLocationButton?.setAttribute('aria-expanded', 'false');
+    clearResults();
+    message.textContent = '';
+    changeLocationButton?.focus();
+  }
+
   const weatherCodes = {
     0: ['Clear skies', '☀️'], 1: ['Mostly clear', '🌤️'], 2: ['Partly cloudy', '⛅'], 3: ['Overcast', '☁️'],
     45: ['Foggy', '🌫️'], 48: ['Foggy', '🌫️'], 51: ['Light drizzle', '🌦️'], 53: ['Drizzle', '🌦️'],
@@ -30,8 +89,13 @@
   }
 
   function setBusy(isBusy) {
+    busy = isBusy;
     button.disabled = isBusy;
     button.textContent = isBusy ? 'Checking the sky…' : 'Update my weather';
+    [query, searchButton, choice, saveButton, currentButton, cancelButton].forEach(control => {
+      control.disabled = isBusy;
+    });
+    if (!isBusy) currentButton.disabled = !navigator.geolocation;
     card.classList.toggle('is-loading', isBusy);
   }
 
@@ -120,79 +184,162 @@
   function syncButtons() {
     const saved = Boolean(getSavedLocation());
     button.textContent = saved ? 'Refresh forecast' : 'Use my location';
-    if (changeLocationButton) changeLocationButton.hidden = !saved || !navigator.geolocation;
+    if (changeLocationButton) {
+      changeLocationButton.hidden = false;
+      changeLocationButton.textContent = saved ? 'Change location' : 'Enter location';
+      changeLocationButton.setAttribute('aria-controls', 'weatherLocationEditor');
+      changeLocationButton.setAttribute('aria-expanded', String(!editor.hidden));
+    }
+    currentButton.disabled = !navigator.geolocation || busy;
   }
 
   async function updateWeather({ coords = null, save = false } = {}) {
     const position = coords || getSavedLocation();
     if (!position) return;
     setBusy(true);
-    if (changeLocationButton) changeLocationButton.disabled = true;
     status.textContent = save ? 'Finding the weather at your new location…' : 'Updating the forecast from your saved location…';
     try {
       const data = await loadForecast(position.latitude, position.longitude);
+      if (!Number.isFinite(data?.current?.temperature_2m) || typeof data.current.time !== 'string') throw new Error('Current weather unavailable.');
+      let persisted = false;
       if (save) {
         try {
           // Approximately 1 km precision is enough for a forecast; keep it on this device.
           localStorage.setItem(SAVED_LOCATION, JSON.stringify({
             latitude: Number(position.latitude.toFixed(2)),
-            longitude: Number(position.longitude.toFixed(2))
+            longitude: Number(position.longitude.toFixed(2)),
+            ...(position.label ? { label: position.label } : {})
           }));
+          persisted = true;
           localStorage.setItem('grizzlyjohn:weatherEnabled', 'true');
         } catch {}
       }
       renderWeather(data);
-      if (getSavedLocation()) {
+      if (typeof position.label === 'string' && position.label) {
+        locationLabel.textContent = 'Weather near ' + position.label;
+      } else if (!save || persisted) {
         locationLabel.textContent = 'Weather near John’s saved location';
+      }
+      if (save && !persisted) {
+        status.textContent = 'Updated. Browser storage is unavailable, so this location cannot be remembered.';
+      } else {
         status.textContent = save
           ? 'Location saved. Future forecasts will not ask for location permission.'
           : 'Updated without checking your location. Traveling? Tap Change location.';
-      } else {
-        status.textContent = 'Updated. Browser storage is off, so this location cannot be remembered.';
       }
+      if (save && !editor.hidden) closeEditor();
     } catch {
       status.textContent = details.hidden
         ? 'Weather is unavailable right now. Please try again.'
         : 'Could not update. Showing the previous forecast.';
+      if (save && !editor.hidden) message.textContent = 'Could not load weather for that location. Your saved location is unchanged. Try again.';
     } finally {
       setBusy(false);
-      if (changeLocationButton) changeLocationButton.disabled = false;
       syncButtons();
     }
   }
 
   function askForLocation() {
+    if (busy) return;
     if (!navigator.geolocation) {
-      status.textContent = 'This device cannot share its location with the bear.';
+      openEditor();
+      message.textContent = 'Device location is unavailable. Enter a city or ZIP code instead.';
       return;
     }
     setBusy(true);
-    if (changeLocationButton) changeLocationButton.disabled = true;
     status.textContent = 'Finding John on the map…';
-    navigator.geolocation.getCurrentPosition(
-      position => updateWeather({ coords: position.coords, save: true }),
-      error => {
-        setBusy(false);
-        if (changeLocationButton) changeLocationButton.disabled = false;
-        syncButtons();
-        status.textContent = error.code === 1
-          ? getSavedLocation()
-            ? 'Location not allowed. The saved weather location still works.'
-            : 'Location is off. Allow it once to save your weather location.'
-          : 'Couldn’t find John. Even bears lose the trail sometimes.';
-      },
-      { enableHighAccuracy: false, timeout: 10000, maximumAge: 15 * 60 * 1000 }
-    );
+    const failed = () => {
+      setBusy(false);
+      syncButtons();
+      openEditor();
+      message.textContent = 'Device location wasn’t available. Enter a city or ZIP code instead.';
+      status.textContent = getSavedLocation()
+        ? 'Your previous weather location is unchanged.'
+        : 'Choose a city or ZIP code to set your weather location.';
+    };
+    try {
+      navigator.geolocation.getCurrentPosition(
+        position => {
+          const coords = position.coords;
+          if (!Number.isFinite(coords?.latitude) || !Number.isFinite(coords?.longitude) ||
+              Math.abs(coords.latitude) > 90 || Math.abs(coords.longitude) > 180) return failed();
+          updateWeather({ coords, save: true });
+        },
+        failed,
+        { enableHighAccuracy: false, timeout: 10000, maximumAge: 0 }
+      );
+    } catch { failed(); }
   }
 
+  async function searchLocations(event) {
+    event.preventDefault();
+    if (busy) return;
+    clearResults();
+    const name = query.value.trim();
+    if (name.length < 2) {
+      message.textContent = 'Enter at least two characters or a ZIP code.';
+      return;
+    }
+    setBusy(true);
+    message.textContent = 'Looking for matching places…';
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    try {
+      const params = new URLSearchParams({ name, count: '10', language: 'en', format: 'json' });
+      const response = await fetch('https://geocoding-api.open-meteo.com/v1/search?' + params, { signal: controller.signal });
+      if (!response.ok) throw new Error('Location search did not answer.');
+      const data = await response.json();
+      matches = (Array.isArray(data.results) ? data.results : []).filter(place =>
+        typeof place.name === 'string' && Number.isFinite(place.latitude) &&
+        Number.isFinite(place.longitude) && Math.abs(place.latitude) <= 90 && Math.abs(place.longitude) <= 180
+      ).map(place => ({
+        latitude: place.latitude,
+        longitude: place.longitude,
+        label: [...new Set([place.name, place.admin2, place.admin1, place.country].filter(Boolean))].join(', ')
+      }));
+      if (!matches.length) {
+        message.textContent = 'No places found. Try the full city name or ZIP code.';
+        return;
+      }
+      matches.forEach((place, index) => {
+        const option = document.createElement('option');
+        option.value = String(index);
+        option.textContent = place.label;
+        choice.appendChild(option);
+      });
+      choice.value = '0';
+      results.hidden = false;
+      message.textContent = 'Select the correct place, then choose Save location.';
+    } catch {
+      message.textContent = 'Location search is unavailable right now. Try again; your saved location is unchanged.';
+    } finally {
+      clearTimeout(timeout);
+      setBusy(false);
+      syncButtons();
+    }
+  }
+
+  form.addEventListener('submit', searchLocations);
+  query.addEventListener('input', () => {
+    clearResults();
+    message.textContent = '';
+  });
+  saveButton.addEventListener('click', () => {
+    if (busy || results.hidden || !matches[Number(choice.value)]) return;
+    message.textContent = 'Updating the forecast…';
+    updateWeather({ coords: matches[Number(choice.value)], save: true });
+  });
+  currentButton.addEventListener('click', askForLocation);
+  cancelButton.addEventListener('click', () => { if (!busy) closeEditor(); });
   button.addEventListener('click', () => {
+    if (busy) return;
     if (getSavedLocation()) updateWeather();
     else askForLocation();
   });
-  if (changeLocationButton) changeLocationButton.addEventListener('click', askForLocation);
+  if (changeLocationButton) changeLocationButton.addEventListener('click', openEditor);
 
   syncButtons();
   // Never request geolocation automatically, including for prior weatherEnabled users.
   if (getSavedLocation()) updateWeather();
-  else status.textContent = 'Tap Use my location once. GrizzlyJohn will save it and stop asking on startup.';
+  else status.textContent = 'Choose your device location or enter a city or ZIP code. GrizzlyJohn will remember it on this device.';
 })();

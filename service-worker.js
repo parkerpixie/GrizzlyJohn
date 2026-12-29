@@ -1,4 +1,4 @@
-const CACHE_NAME = 'grizzlyjohn-v58-desktop-roam-toolbox-journal';
+const CACHE_NAME = 'grizzlyjohn-v59-weather-location-picker';
 const FILM = './graphics/one-more-throw-2026.mp4';
 const APP_SHELL = [
   './winter.js',
