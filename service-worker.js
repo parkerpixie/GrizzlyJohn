@@ -1,7 +1,8 @@
-const CACHE_NAME = 'grizzlyjohn-v59-weather-location-picker';
+const CACHE_NAME = 'grizzlyjohn-v60-new-year-2027';
 const FILM = './graphics/one-more-throw-2026.mp4';
 const APP_SHELL = [
   './winter.js',
+  './newyear.js',
   "./reflection-photos.js", "./desktop-extras.js", "./trail.js", "./trail.css", "./drive-merge.js", "./onedrive.js", "./gj-msal.js", "./gj-client.js",
   './',
   './index.html',
@@ -133,6 +134,7 @@ self.addEventListener('fetch', event => {
   if (url.origin !== self.location.origin || event.request.headers.has("Authorization") || url.searchParams.has("code")) return;
   // Never cache encrypted backup responses or any Netlify function request.
   if (url.pathname.startsWith('/.netlify/functions/') || url.pathname === '/developer.html') return;
+  if (url.href === new URL('./graphics/grizzlyjohn-happy-2027.mp4', self.location.href).href) return;
   if (url.href === new URL(FILM, self.location.href).href) {
     if (!event.request.headers.has('Range')) {
       event.respondWith(caches.match(event.request).then(copy => copy || fetch(event.request)));
